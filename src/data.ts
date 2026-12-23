@@ -1,7 +1,7 @@
 /** Verbindung zum Server. Scans warten auf dem Gerät, bis der Server sie bestätigt hat. */
 import { PACKS_PER_DAY, dayKey } from "../shared/rules";
 import type { AvatarId } from "../shared/profile";
-import type { Card, Circle, Entry, EntryEdit, FeedItem, FriendAlbum, Invite, ScanInput, State } from "../shared/types";
+import type { Card, Circle, Entry, EntryEdit, FeedItem, Feedback, FriendAlbum, Invite, ScanInput, State } from "../shared/types";
 import * as idb from "./idb";
 import { forgetDrive, trashFolder } from "./drive";
 import { copyPhoto, removeAllPhotos, removePhotos, setPhotoOwner, syncPhotos } from "./photos";
@@ -259,6 +259,14 @@ export async function loadFeed(): Promise<FeedItem[]> {
   return feed;
 }
 
+/** Das Gerät liest der Server aus der Anfrage. */
+export const sendFeedback = (id: string, text: string): Promise<void> => request("POST", "feedback", { id, text });
+export const loadFeedback = (): Promise<Feedback[]> => request("GET", "feedback");
+export async function finishFeedback(id: string): Promise<void> {
+  await request("POST", `feedback/${id}/done`, {});
+  await refresh();
+}
+
 export async function saveProfile(name: string, avatar: AvatarId): Promise<void> {
   await request("POST", "profile", { name, avatar });
   await refresh();
@@ -324,6 +332,7 @@ export function view(): View | null {
     ...state,
     circle: state.circle ?? NO_CIRCLE,
     showcase: state.showcase ?? [],
+    inbox: state.inbox ?? null,
     today: dayKey(Date.now()),
     offline,
     entries: [...entries, ...state.entries].sort((a, b) => b.at - a.at),

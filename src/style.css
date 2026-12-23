@@ -54,7 +54,7 @@ button, .button {
   display: inline-flex; align-items: center; justify-content: center;
 }
 button:disabled { opacity: 0.45; cursor: default; }
-:is(button, a, input, select):focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+:is(button, a, input, textarea, select):focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
 .primary { background: var(--button); color: #fff; box-shadow: var(--button-edge); }
 .secondary { background: rgb(255 255 255 / 0.09); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.07); }
 .quiet {
@@ -87,10 +87,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .fields { display: grid; gap: 14px; }
 .fields h2 { outline: none; }
 .field { display: grid; gap: 5px; font-size: 14px; font-weight: 500; }
-.field :is(input, select) {
+.field :is(input, textarea, select) {
   font: inherit; font-size: 17px; font-weight: 400; min-height: 50px; padding: 0 14px; width: 100%;
   border: 1.5px solid rgb(255 255 255 / 0.2); border-radius: 14px; background: #161023; color: var(--text);
 }
+.field textarea { padding: 12px 14px; line-height: 1.4; resize: vertical; }
 
 /* Die Leiste schwebt über dem Inhalt. Darunter läuft er ins Dunkle aus. */
 .tabs {
@@ -366,6 +367,18 @@ address { font-style: normal; font-weight: 600; }
 .person > span:last-child { flex: none; color: var(--soft); font-size: 15px; }
 .person.own { box-shadow: var(--glass-edge), 0 0 0 1.5px var(--hi); }
 .friend-card .row { grid-column: 1 / -1; }
+
+/* ---------- Feedback ---------- */
+.feedback-box { margin: 20px 20px 0; display: grid; gap: 12px; }
+.feedback-box p { color: var(--soft); font-size: 15px; }
+.message { display: grid; gap: 12px; }
+.message p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.message small { color: var(--soft); font-size: 12px; overflow-wrap: anywhere; }
+.message.done { opacity: 0.55; }
+.sender { display: flex; align-items: center; gap: 12px; }
+.sender .avatar { flex: none; width: 40px; height: 40px; }
+.sender > div:last-child { display: grid; }
+.sender span { color: var(--soft); font-size: 14px; }
 
 /* ---------- Vitrine ---------- */
 .showcase { display: grid; gap: 14px; }

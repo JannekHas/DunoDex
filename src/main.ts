@@ -13,6 +13,7 @@ import { prepareScanner } from "./scanner";
 import { loginScreen, profileScreen } from "./screens/account";
 import { albumScreen, cardScreen, rarityScreen, varietyScreen } from "./screens/album";
 import { entriesScreen } from "./screens/entries";
+import { feedbackScreen, inboxScreen } from "./screens/feedback";
 import { addFriendScreen, friendScreen, friendsScreen, inviteScreen, pendingInvite, rememberInvite } from "./screens/friends";
 import { homeScreen } from "./screens/home";
 import { packScreen } from "./screens/pack";
@@ -42,9 +43,9 @@ for (const [key, label] of Object.entries(t.tabs)) {
 }
 const friendsTab = nav.querySelector<HTMLElement>("[data-tab=friends]")!;
 
-const TAB_OF: Record<string, string> = { card: "album", einladung: "friends", vitrine: "home" };
+const TAB_OF: Record<string, string> = { card: "album", einladung: "friends", vitrine: "home", feedback: "home" };
 /** Hier läuft gerade etwas (Kamera, Animation, Auswahl). Neue Daten dürfen den Bildschirm nicht neu aufbauen. */
-const BUSY = new Set(["scan", "photo", "pack", "vitrine", "datenschutz"]);
+const BUSY = new Set(["scan", "photo", "pack", "vitrine", "feedback", "datenschutz"]);
 /** Eine Einladung, die vor der Anmeldung geöffnet wurde. Danach geht es einmal dort weiter. */
 let waitingInvite = pendingInvite();
 
@@ -110,6 +111,8 @@ function render(): void {
     else if (name === "friends" && a) friendScreen(screen, data, a, b);
     else if (name === "friends") friendsScreen(screen, data, "list");
     else if (name === "vitrine") showcaseScreen(screen, data);
+    else if (name === "feedback" && a === "inbox") inboxScreen(screen);
+    else if (name === "feedback") feedbackScreen(screen);
     else if (name === "einladung") inviteScreen(screen, a);
     else if (name === "stats" && a === "entries") entriesScreen(screen, data);
     else if (name === "stats") statsScreen(screen, data);

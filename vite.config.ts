@@ -7,6 +7,7 @@ import { createApi } from "./server/api.ts";
 import { openDatabase } from "./server/db.ts";
 import { Friends } from "./server/friends.ts";
 import { Game } from "./server/game.ts";
+import { Operator } from "./server/operator.ts";
 import { varietyList } from "./server/varieties.ts";
 
 /**
@@ -23,7 +24,7 @@ function localServer(): Plugin {
       const db = openDatabase(process.env.DUNODEX_DB ?? resolve("data/dunodex.db"));
       const game = new Game(db, varietyList(resolve("server/sorten.json")));
       game.ensureUser("local", "Jannek");
-      const api = createApi(game, new Friends(db), () => "local");
+      const api = createApi(game, new Friends(db), new Operator(db), () => "local");
       vite.middlewares.use("/api", (req, res) => void api(req, res));
     },
   };

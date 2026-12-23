@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApi } from "../server/api";
+import { Operator } from "../server/operator";
 import { openDatabase } from "../server/db";
 import { Friends } from "../server/friends";
 import { Game } from "../server/game";
@@ -23,7 +24,7 @@ beforeEach(async () => {
     game.ensureUser(id, "");
     game.setProfile(id, { name, avatar: "mond" });
   }
-  const api = createApi(game, new Friends(db), (req) => (req.headers.user as string) ?? null);
+  const api = createApi(game, new Friends(db), new Operator(db), (req) => (req.headers.user as string) ?? null);
   server = createServer((req, res) => void api(req, res));
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

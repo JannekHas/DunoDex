@@ -9,7 +9,7 @@ type Box = { style: CSSStyleDeclaration; x: number; y: number; w: number; h: num
 type Shadow = { inset: boolean; color: string; x: number; y: number; blur: number; spread: number };
 type Radii = [number, number, number, number];
 
-const SKIP = "svg *, canvas, input, select, option, video, img, script, style";
+const SKIP = "svg *, canvas, input, textarea, select, option, video, img, script, style";
 /** Kleine Schmuckteile malt ihr Elternteil mit, das spart viele Canvas. */
 const isLeaf = (node: Element) => node.tagName === "I" || node.tagName === "B";
 const hostOf = (node: Element): Element => (isLeaf(node) && node.parentElement ? hostOf(node.parentElement) : node);

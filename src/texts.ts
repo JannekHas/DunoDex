@@ -108,6 +108,21 @@ export const t = {
   cardSaved: "Bild gespeichert",
   photoSaved: "Foto ersetzt",
 
+  // Feedback
+  feedbackTitle: "Feedback",
+  feedbackShort: "DunoDex ist noch im Test. Fehler gefunden oder eine Idee?",
+  feedbackGive: "Feedback geben",
+  feedbackLabel: "Was möchtest du loswerden?",
+  feedbackPlaceholder: "Was ist passiert, oder was fehlt dir?",
+  feedbackInfo: "Dein Benutzername und dein Gerätetyp werden mitgeschickt. Lesen kann das nur der Entwickler von DunoDex.",
+  feedbackSend: "Abschicken",
+  feedbackThanks: "Danke, dein Feedback ist angekommen.",
+  feedbackInboxTitle: "Rückmeldungen",
+  feedbackInbox: (n: number) => (n ? `Rückmeldungen lesen (${n} neu)` : "Rückmeldungen lesen"),
+  feedbackNone: "Noch hat niemand etwas geschrieben.",
+  feedbackNoName: "Noch ohne Namen",
+  feedbackDone: "Erledigt",
+
   // Vitrine
   showcase: "Vitrine",
   yourShowcase: "Deine Vitrine",

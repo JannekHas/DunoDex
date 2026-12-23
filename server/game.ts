@@ -6,6 +6,7 @@ import {
 } from "../shared/rules.ts";
 import { AVATAR_IDS, NAME_RULE, cleanName, isValidName, type AvatarId } from "../shared/profile.ts";
 import type { Card, Entry, EntryEdit, FuseInput, Pack, ScanInput, State, Variety } from "../shared/types.ts";
+import { count } from "./db.ts";
 
 /** Fehler, den die App dem Nutzer zeigen darf. */
 export class GameError extends Error {
@@ -44,7 +45,7 @@ export class Game {
     this.db.prepare("INSERT INTO users (id, name) VALUES (?, ?) ON CONFLICT DO NOTHING").run(id, name);
   }
 
-  state(user: string, now: number): Omit<State, "circle"> {
+  state(user: string, now: number): Omit<State, "circle" | "inbox"> {
     const all = (sql: string, ...args: (string | number)[]) =>
       this.db.prepare(sql).all(...args) as Row[];
     const profile = this.get("SELECT name, avatar, drive_token IS NOT NULL AS drive FROM users WHERE id = ?", user);
@@ -127,18 +128,19 @@ export class Game {
   }
 
   /** Löscht alles Persönliche. Nummerierte Karten bleiben ohne Namen und Datum, damit ihre Nummern vergeben bleiben. */
-  deleteAccount(user: string): void {
+  deleteAccount(user: string, now = Date.now()): void {
     this.transaction(() => {
       this.run("INSERT INTO users (id, name) VALUES (?, '') ON CONFLICT DO NOTHING", DELETED);
       this.run("DELETE FROM showcase WHERE user_id = ?", user);
       this.run("DELETE FROM cards WHERE user_id = ? AND number IS NULL", user);
       this.run("UPDATE cards SET user_id = ?, date = 0 WHERE user_id = ?", DELETED, user);
       this.run("UPDATE OR IGNORE barcode_votes SET user_id = ?, scan_id = '', at = 0 WHERE user_id = ?", DELETED, user);
-      for (const table of ["barcode_votes", "packs", "entries", "sessions"]) {
+      for (const table of ["barcode_votes", "packs", "entries", "sessions", "feedback"]) {
         this.run(`DELETE FROM ${table} WHERE user_id = ?`, user);
       }
       this.run("DELETE FROM friendships WHERE ? IN (from_id, to_id)", user);
       this.run("DELETE FROM users WHERE id = ?", user);
+      count(this.db, "gone", now);
     });
   }
 
@@ -171,6 +173,7 @@ export class Game {
         "INSERT INTO entries (id, user_id, variety_id, custom_name, ml, mg, drunk, at, day, got_pack) VALUES (?,?,?,?,?,?,?,?,?,?)",
         input.id, user, variety?.id ?? null, customName, input.ml, mg, input.drunk ? 1 : 0, at, day, pack ? 1 : 0,
       );
+      if (!input.backfill) count(this.db, "scans", now);
       if (pack) {
         this.run(
           "INSERT INTO packs (id, user_id, variety_id, day, scanned_at) VALUES (?,?,?,?,?)",
@@ -205,7 +208,7 @@ export class Game {
   }
 
   /** Würfelt die Karte. Nochmaliges Öffnen liefert immer dieselbe Karte. */
-  openPack(user: string, packId: string): Card {
+  openPack(user: string, packId: string, now = Date.now()): Card {
     return this.transaction(() => {
       const pack = this.get("SELECT * FROM packs WHERE id = ? AND user_id = ?", packId, user);
       if (!pack) throw new GameError(404, "Dieses Pack gibt es nicht.");
@@ -223,6 +226,7 @@ export class Game {
         packId, user, pack.variety_id!, rarity, number, pack.scanned_at!,
       );
       this.run("UPDATE packs SET opened = 1 WHERE id = ?", packId);
+      count(this.db, "packs", now);
       this.run("UPDATE users SET commons_in_row = ? WHERE id = ?", nextCommonsInRow(commons, rarity), user);
       return toCard(this.get("SELECT * FROM cards WHERE id = ?", packId)!);
     });
@@ -371,7 +375,7 @@ export class Game {
   }
 }
 
-function checkId(id: unknown): void {
+export function checkId(id: unknown): void {
   if (typeof id !== "string" || !UUID.test(id)) throw new GameError(400, "Ungültige Kennung.");
 }
 

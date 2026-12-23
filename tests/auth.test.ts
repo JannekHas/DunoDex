@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApi } from "../server/api";
+import { Operator } from "../server/operator";
 import { Auth } from "../server/auth";
 import { openDatabase } from "../server/db";
 import { Friends } from "../server/friends";
@@ -32,7 +33,7 @@ beforeEach(async () => {
   database = openDatabase(":memory:");
   [extra, refused, asked] = [{}, "", []];
   const auth = new Auth(database, { clientId: "app", clientSecret: "geheim", origin: "https://dunodex.test", driveKey: KEY }, google);
-  const api = createApi(new Game(database, () => []), new Friends(database), (req) => auth.currentUser(req));
+  const api = createApi(new Game(database, () => []), new Friends(database), new Operator(database), (req) => auth.currentUser(req));
   server = createServer(async (req, res) => {
     if (!(await auth.handle(req, res))) await api(req, res);
   });

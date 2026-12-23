@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { dayKey } from "../shared/rules.ts";
 
 export function openDatabase(file: string): DatabaseSync {
   const db = new DatabaseSync(file);
@@ -67,11 +68,20 @@ export function openDatabase(file: string): DatabaseSync {
   return db;
 }
 
+/** Zählt anonym mit, wie viel an einem Tag los war. Die Zahlen bleiben, auch wenn Konten gelöscht werden. */
+export function count(db: DatabaseSync, what: "active" | "joined" | "gone" | "scans" | "packs", now: number): void {
+  db.prepare(`INSERT INTO days (day, ${what}) VALUES (?, 1) ON CONFLICT DO UPDATE SET ${what} = ${what} + 1`).run(dayKey(now));
+}
+
 /** Ältere Datenbanken kennen noch keine Google-Konten und Profile. */
 function addProfiles(db: DatabaseSync): void {
   const known = (db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((column) => column.name);
   for (const column of ["google_id", "name_key", "avatar", "drive_token", "invite"]) {
     if (!known.includes(column)) db.exec(`ALTER TABLE users ADD COLUMN ${column} TEXT`);
+  }
+  // joined und seen sind der erste und der letzte Tag, an dem jemand da war.
+  for (const column of ["joined TEXT", "seen TEXT", "admin INTEGER"]) {
+    if (!known.includes(column.split(" ")[0]!)) db.exec(`ALTER TABLE users ADD COLUMN ${column}`);
   }
   db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_id);
@@ -85,6 +95,22 @@ function addProfiles(db: DatabaseSync): void {
       accepted INTEGER NOT NULL,
       at INTEGER NOT NULL,
       PRIMARY KEY (from_id, to_id)
+    );
+    CREATE TABLE IF NOT EXISTS days (
+      day TEXT PRIMARY KEY,
+      active INTEGER NOT NULL DEFAULT 0,
+      joined INTEGER NOT NULL DEFAULT 0,
+      gone INTEGER NOT NULL DEFAULT 0,
+      scans INTEGER NOT NULL DEFAULT 0,
+      packs INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS feedback (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      text TEXT NOT NULL,
+      device TEXT NOT NULL,
+      at INTEGER NOT NULL,
+      done INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS showcase (
       card_id TEXT PRIMARY KEY REFERENCES cards(id),

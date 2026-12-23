@@ -63,6 +63,8 @@ export interface State {
   /** Kennungen der eigenen Lieblingskarten. */
   showcase: string[];
   circle: Circle;
+  /** Offene Rückmeldungen, nur für den Betreiber. Sonst null. */
+  inbox: number | null;
 }
 export interface Person {
   id: string;
@@ -97,6 +99,17 @@ export interface FriendAlbum extends Person {
 export interface FeedItem {
   person: Person;
   card: Card;
+}
+export const FEEDBACK_MAX = 2000;
+export interface Feedback {
+  id: string;
+  name: string;
+  avatar: AvatarId | null;
+  text: string;
+  /** Browser und Gerät, damit sich Fehler nachstellen lassen. */
+  device: string;
+  at: number;
+  done: boolean;
 }
 export interface ScanInput {
   id: string;

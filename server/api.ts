@@ -2,10 +2,16 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntryEdit, FuseInput, ScanInput } from "../shared/types.ts";
 import type { Friends } from "./friends.ts";
 import { type Game, GameError } from "./game.ts";
+import type { Operator } from "./operator.ts";
 
 const MAX_BODY = 16 * 1024;
 
-export function createApi(game: Game, friends: Friends, currentUser: (req: IncomingMessage) => string | null) {
+export function createApi(
+  game: Game,
+  friends: Friends,
+  operator: Operator,
+  currentUser: (req: IncomingMessage) => string | null,
+) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
@@ -15,11 +21,12 @@ export function createApi(game: Game, friends: Friends, currentUser: (req: Incom
       const user = currentUser(req);
       if (!user) throw new GameError(401, "Bitte melde dich an.");
       const now = Date.now();
+      operator.visit(user, now);
       const [, resource, id, action] = new URL(req.url ?? "/", "http://x").pathname.split("/");
       const route = `${req.method} ${resource}${id ? "/:id" : ""}${action ? `/${action}` : ""}`;
       switch (route) {
         case "GET state":
-          return send(200, { ...game.state(user, now), circle: friends.circle(user) });
+          return send(200, { ...game.state(user, now), circle: friends.circle(user), inbox: operator.inbox(user) });
         case "POST scans":
           return send(200, game.recordScan(user, await readJson<ScanInput>(req), now));
         case "POST packs/:id/open":
@@ -40,6 +47,15 @@ export function createApi(game: Game, friends: Friends, currentUser: (req: Incom
           return send(200, {});
         case "GET feed":
           return send(200, friends.feed(user));
+        case "POST feedback":
+          operator.send(user, await readJson<{ id: string; text: string }>(req), req.headers["user-agent"] ?? "", now);
+          return send(200, {});
+        case "GET feedback":
+          return send(200, operator.list(user));
+        case "POST feedback/:id/done":
+          await readJson(req);
+          operator.finish(user, id!);
+          return send(200, {});
         case "DELETE account":
           game.deleteAccount(user);
           return send(200, {});

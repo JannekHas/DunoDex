@@ -8,6 +8,7 @@ import { install, installWay } from "../install";
 import { packSvg } from "../pack";
 import { t } from "../texts";
 import { tiltCard } from "../tilt";
+import { feedbackBox } from "./feedback";
 import { showcaseBox } from "./showcase";
 
 export function homeScreen(root: HTMLElement, data: View): void {
@@ -47,6 +48,7 @@ export function homeScreen(root: HTMLElement, data: View): void {
     last ? lastCard(data, last) : el("p", "glass empty", t.noCards),
     last ? showcaseBox(data) : "",
     el("p", "packs-left", t.packsLeft(packsLeft())),
+    feedbackBox(data),
   );
 }
 
