@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { caffeineFor } from "../shared/rules";
 import type { Card, Variety } from "../shared/types";
 import { CAN_DESIGNS, MOTIFS, canSvg } from "../src/cans";
-import { albumEntries, compareAlbums, ownedOf, ranking, searchAlbum } from "../src/varieties";
+import { albumEntries, arrangeCards, compareAlbums, ownedOf, ranking, searchAlbum } from "../src/varieties";
 
 type Discovered = Parameters<typeof ownedOf>[0]["discovered"];
 
@@ -85,6 +85,29 @@ test("Album-Vergleich", () => {
 test("Rangliste mit geteilten Plätzen", () => {
   const people = [["Ben", 2], ["Anna", 5], ["Cleo", 2], ["Dora", 0]].map(([name, varieties]) => ({ name: name as string, varieties: varieties as number }));
   expect(ranking(people).map((p) => [p.rank, p.name])).toEqual([[1, "Anna"], [2, "Ben"], [2, "Cleo"], [4, "Dora"]]);
+});
+
+test("Karten filtern und sortieren", () => {
+  const card = (id: string, varietyId: string, rarity: Card["rarity"], number: number | null, date: number): Card => ({ id, varietyId, rarity, number, date });
+  const cards = [
+    card("a", "original", "gewoehnlich", 1, 1),
+    card("b", "monarch", "selten", 4, 2),
+    card("c", "assault", "selten", null, 3),
+    card("d", "original", "legendaer", 2, 4),
+    card("e", "ripper", "selten", 1, 5),
+  ];
+  const show = (choice: Partial<Parameters<typeof arrangeCards>[1]>) =>
+    arrangeCards(cards, { order: "rarest", rarity: "", photo: "", firstOwner: false, ...choice }, new Set(["a", "e"]), (c) => c.varietyId)
+      .map((c) => c.id).join("");
+  expect(show({})).toBe("debca");
+  expect(show({ order: "newest" })).toBe("edcba");
+  expect(show({ order: "number" })).toBe("eadbc");
+  expect(show({ order: "name" })).toBe("cbdae");
+  expect(show({ rarity: "selten", order: "number" })).toBe("ebc");
+  expect(show({ firstOwner: true })).toBe("ea");
+  expect(show({ photo: "with", rarity: "selten", firstOwner: true })).toBe("e");
+  expect(show({ photo: "without" })).toBe("dbc");
+  expect(show({ photo: "with", rarity: "legendaer" })).toBe("");
 });
 
 test("jede Sorte hat eine gezeichnete Dose", () => {

@@ -43,8 +43,8 @@ for (const [key, label] of Object.entries(t.tabs)) {
 const friendsTab = nav.querySelector<HTMLElement>("[data-tab=friends]")!;
 
 const TAB_OF: Record<string, string> = { card: "album", einladung: "friends", vitrine: "home" };
-/** Hier läuft gerade etwas (Kamera, Animation). Neue Daten dürfen den Bildschirm nicht neu aufbauen. */
-const BUSY = new Set(["scan", "photo", "pack", "datenschutz"]);
+/** Hier läuft gerade etwas (Kamera, Animation, Auswahl). Neue Daten dürfen den Bildschirm nicht neu aufbauen. */
+const BUSY = new Set(["scan", "photo", "pack", "vitrine", "datenschutz"]);
 /** Eine Einladung, die vor der Anmeldung geöffnet wurde. Danach geht es einmal dort weiter. */
 let waitingInvite = pendingInvite();
 

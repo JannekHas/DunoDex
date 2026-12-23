@@ -52,6 +52,15 @@ export async function photoUrl(cardId: string): Promise<string | null> {
   return url;
 }
 
+/** Welche Karten ein Foto haben. Meldet erst die vom Gerät, dann zusätzlich die aus Drive. */
+export async function findPhotos(found: (ids: Set<string>) => void): Promise<void> {
+  const ids = new Set(await idb.keys("photos").catch(() => []));
+  found(ids);
+  if (!owner?.drive) return;
+  const files = await driveFiles().catch(() => null);
+  if (files) found(new Set([...ids, ...files.keys()]));
+}
+
 /** Holt das Foto vom Gerät, sonst aus Drive. Wirft, wenn Drive gerade nicht erreichbar ist. */
 async function photoBlob(cardId: string): Promise<Blob | null> {
   const local = await idb.get<Blob>("photos", cardId).catch(() => undefined);

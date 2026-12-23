@@ -4,9 +4,11 @@ import type { Card } from "../../shared/types";
 import { neonSvg } from "../avatars";
 import { type View, saveShowcase } from "../data";
 import { button, el, link, svg, toast } from "../dom";
+import { findPhotos } from "../photos";
 import { go } from "../router";
 import { t } from "../texts";
 import { cardElement } from "../tilt";
+import { type CardChoice, arrangeCards } from "../varieties";
 import { head } from "./album";
 import { messageFor } from "./scan";
 
@@ -54,9 +56,7 @@ export function showcaseScreen(root: HTMLElement, data: View): void {
       save.disabled = false;
     }
   });
-  // Die seltensten zuerst, sie sind am ehesten gemeint.
-  const cards = [...data.cards].sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity));
-  const choices = cards.map((card) => {
+  const choices = new Map(data.cards.map((card) => {
     const node = button("", "pick", () => {
       const at = slots.indexOf(card);
       if (at >= 0) return clear(at);
@@ -65,13 +65,56 @@ export function showcaseScreen(root: HTMLElement, data: View): void {
       draw();
     });
     node.append(cardElement(card), el("span", "in-showcase", t.inShowcase));
-    return node;
+    return [card, node];
+  }));
+
+  // Die seltensten zuerst, sie sind am ehesten gemeint.
+  const filter: CardChoice = { order: "rarest", rarity: "", photo: "", firstOwner: false };
+  let photos = new Set<string>();
+  const nameOf = (card: Card) => data.varieties.find((v) => v.id === card.varietyId)?.name ?? card.varietyId;
+  const grid = el("div", "card-grid choose");
+  const none = el("p", "empty", t.noCardFits);
+  const firstOwner = button(t.onlyFirstOwner, "toggle", () => {
+    filter.firstOwner = !filter.firstOwner;
+    firstOwner.ariaPressed = String(filter.firstOwner);
+    arrange();
   });
+  firstOwner.ariaPressed = "false";
+  const filters = el(
+    "div",
+    "card-filters field",
+    picker("order", t.sortBy, t.cardOrders),
+    picker("rarity", t.allRarities, { "": t.allRarities, ...Object.fromEntries(RARITIES.map((r) => [r, t.rarity[r]])) }),
+    picker("photo", t.photoFilter[""], t.photoFilter),
+    firstOwner,
+  );
   draw();
+  arrange();
+  void findPhotos((ids) => {
+    photos = ids;
+    if (filter.photo) arrange();
+  });
   root.append(
     head(t.yourShowcase, "#/home", t.showcaseHint),
-    el("div", "rarity-cards", el("div", "slot-bar", row, save), el("div", "card-grid choose", ...choices)),
+    el("div", "rarity-cards", el("div", "slot-bar", row, save), filters, grid, none),
   );
+
+  function picker(key: "order" | "rarity" | "photo", label: string, options: Record<string, string>): HTMLSelectElement {
+    const select = el("select");
+    select.ariaLabel = label;
+    for (const [value, text] of Object.entries(options)) select.append(new Option(text, value));
+    select.addEventListener("change", () => {
+      Object.assign(filter, { [key]: select.value });
+      arrange();
+    });
+    return select;
+  }
+
+  function arrange(): void {
+    const cards = arrangeCards(data.cards, filter, photos, nameOf);
+    grid.replaceChildren(...cards.map((card) => choices.get(card)!));
+    none.hidden = cards.length > 0;
+  }
 
   function clear(at: number): void {
     slots[at] = null;
@@ -96,6 +139,6 @@ export function showcaseScreen(root: HTMLElement, data: View): void {
         return el("div", "", choose, remove);
       }),
     );
-    choices.forEach((node, i) => (node.ariaPressed = String(slots.includes(cards[i]!))));
+    for (const [card, node] of choices) node.ariaPressed = String(slots.includes(card));
   }
 }

@@ -1,5 +1,5 @@
 import { RARITIES, type Rarity, caffeineFor } from "../shared/rules";
-import type { Owned, ScanInput, State, Variety } from "../shared/types";
+import type { Card, Owned, ScanInput, State, Variety } from "../shared/types";
 
 export interface AlbumEntry {
   variety: Variety;
@@ -65,6 +65,34 @@ export function searchAlbum(entries: AlbumEntry[], text: string, filter: AlbumFi
     const name = variety.name.toLowerCase();
     return FILTERS[filter](rarities.length) && words.every((word) => name.includes(word));
   });
+}
+
+export type CardOrder = "rarest" | "newest" | "number" | "name";
+export interface CardChoice {
+  order: CardOrder;
+  rarity: Rarity | "";
+  photo: "" | "with" | "without";
+  firstOwner: boolean;
+}
+/** Filtert und sortiert Karten. Alle Filter gelten zusammen. Bei Gleichstand steht die seltenere vorn. */
+export function arrangeCards(cards: Card[], choice: CardChoice, photos: Set<string>, nameOf: (card: Card) => string): Card[] {
+  const rarest = (a: Card, b: Card) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity);
+  // Verschmolzene Karten haben keine Nummer und kommen zuletzt.
+  const number = (card: Card) => card.number ?? Number.MAX_SAFE_INTEGER;
+  const orders: Record<CardOrder, (a: Card, b: Card) => number> = {
+    rarest,
+    newest: (a, b) => b.date - a.date,
+    number: (a, b) => number(a) - number(b),
+    name: (a, b) => nameOf(a).localeCompare(nameOf(b), "de"),
+  };
+  return cards
+    .filter(
+      (card) =>
+        (!choice.rarity || card.rarity === choice.rarity) &&
+        (!choice.firstOwner || card.number === 1) &&
+        (!choice.photo || photos.has(card.id) === (choice.photo === "with")),
+    )
+    .sort((a, b) => orders[choice.order](a, b) || rarest(a, b) || number(a) - number(b));
 }
 
 export function findBarcode(varieties: Variety[], code: string) {

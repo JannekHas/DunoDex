@@ -386,6 +386,10 @@ address { font-style: normal; font-weight: 600; }
 .slot-clear svg { display: block; width: 100%; height: 100%; }
 /* Größere Tippfläche als das sichtbare Kreuz. */
 .slot-clear::before { content: ""; position: absolute; inset: -6px; }
+.card-filters { grid-template-columns: 1fr 1fr; gap: 10px; }
+.card-filters select { font-size: 15px; min-height: 46px; padding: 0 10px; text-overflow: ellipsis; }
+.toggle { min-height: 46px; padding: 0 10px; border: 1.5px solid rgb(255 255 255 / 0.2); border-radius: 14px; background: #161023; color: var(--text); font-size: 15px; font-weight: 400; }
+.toggle[aria-pressed="true"] { border-color: var(--hi); background: var(--button); color: #fff; font-weight: 600; }
 .choose .pick { position: relative; }
 .choose .pick[aria-pressed="true"] .card { opacity: 0.4; }
 .in-showcase { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 7px 14px; border-radius: 20px; background: var(--button); color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
