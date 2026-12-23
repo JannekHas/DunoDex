@@ -114,8 +114,10 @@ export const t = {
   showcaseInfo: "Such dir 3 Lieblingskarten aus. Freunde sehen sie auf deiner Seite, mit gezeichneter Dose statt deinem Foto.",
   chooseCards: "Karten aussuchen",
   editShowcase: "Vitrine bearbeiten",
-  showcaseCount: (n: number) => `${n} von 3 Karten ausgesucht`,
-  showcaseFull: "Es passen nur 3 Karten hinein. Tipp zuerst eine an, die raus soll.",
+  showcaseHint: "Tipp oben auf einen Platz und dann auf die Karte, die hinein soll.",
+  inShowcase: "In der Vitrine",
+  slot: (n: number) => `Platz ${n}`,
+  clearSlot: (n: number) => `Platz ${n} leeren`,
 
   // Freunde
   friendTabs: { list: "Freunde", feed: "Neues", board: "Rangliste" },

@@ -31,15 +31,23 @@ export function showcaseBox(data: View): HTMLElement {
   );
 }
 
+const ICON = (path: string) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+const PLUS = ICON("M12 5V19M5 12H19");
+const CROSS = ICON("M7 7L17 17M17 7L7 17");
+
+/** Oben die drei Plätze, darunter alle Karten. Eine angetippte Karte kommt in den markierten Platz, auch wenn er voll ist. */
 export function showcaseScreen(root: HTMLElement, data: View): void {
-  const picked = chosen(data);
-  const info = el("p", "", t.showcaseCount(picked.length));
-  const top = head(t.yourShowcase, "#/home", "");
-  top.querySelector("p")!.replaceWith(info);
-  const save = button(t.save, "primary wide", async () => {
+  const now = chosen(data);
+  const slots = Array.from({ length: SHOWCASE_SIZE }, (_, i) => now[i] ?? null);
+  const nextFree = () => slots.indexOf(null);
+  let active = Math.max(0, nextFree());
+
+  const row = el("div", "slots");
+  const save = button(t.save, "primary", async () => {
     save.disabled = true;
     try {
-      await saveShowcase(picked.map((card) => card.id));
+      await saveShowcase(slots.flatMap((card) => card?.id ?? []));
       go("home");
     } catch (error) {
       toast(messageFor(error));
@@ -48,18 +56,46 @@ export function showcaseScreen(root: HTMLElement, data: View): void {
   });
   // Die seltensten zuerst, sie sind am ehesten gemeint.
   const cards = [...data.cards].sort((a, b) => RARITIES.indexOf(b.rarity) - RARITIES.indexOf(a.rarity));
-  const grid = el("div", "card-grid choose", ...cards.map((card) => {
-    const choice = button("", "pick", () => {
-      const at = picked.indexOf(card);
-      if (at >= 0) picked.splice(at, 1);
-      else if (picked.length < SHOWCASE_SIZE) picked.push(card);
-      else return toast(t.showcaseFull);
-      choice.ariaPressed = String(at < 0);
-      info.textContent = t.showcaseCount(picked.length);
+  const choices = cards.map((card) => {
+    const node = button("", "pick", () => {
+      const at = slots.indexOf(card);
+      if (at >= 0) return clear(at);
+      slots[active] = card;
+      if (nextFree() >= 0) active = nextFree();
+      draw();
     });
-    choice.append(cardElement(card));
-    choice.ariaPressed = String(picked.includes(card));
-    return choice;
-  }));
-  root.append(top, el("div", "rarity-cards", grid, el("div", "row sticky", save)));
+    node.append(cardElement(card), el("span", "in-showcase", t.inShowcase));
+    return node;
+  });
+  draw();
+  root.append(
+    head(t.yourShowcase, "#/home", t.showcaseHint),
+    el("div", "rarity-cards", el("div", "slot-bar", row, save), el("div", "card-grid choose", ...choices)),
+  );
+
+  function clear(at: number): void {
+    slots[at] = null;
+    active = at;
+    draw();
+  }
+
+  function draw(): void {
+    row.replaceChildren(
+      ...slots.map((card, i) => {
+        const choose = button("", "slot", () => {
+          active = i;
+          draw();
+        });
+        choose.append(card ? cardElement(card) : svg(PLUS));
+        choose.ariaPressed = String(i === active);
+        choose.ariaLabel = t.slot(i + 1);
+        if (!card) return el("div", "", choose);
+        const remove = button("", "slot-clear", () => clear(i));
+        remove.append(svg(CROSS));
+        remove.ariaLabel = t.clearSlot(i + 1);
+        return el("div", "", choose, remove);
+      }),
+    );
+    choices.forEach((node, i) => (node.ariaPressed = String(slots.includes(cards[i]!))));
+  }
 }
