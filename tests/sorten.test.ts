@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { caffeineFor } from "../shared/rules";
 import type { Card, Variety } from "../shared/types";
 import { CAN_DESIGNS, MOTIFS, canSvg } from "../src/cans";
-import { albumEntries, closest, ownedOf, searchAlbum } from "../src/varieties";
+import { albumEntries, closest, compareAlbums, ownedOf, ranking, searchAlbum } from "../src/varieties";
 
 type Discovered = Parameters<typeof ownedOf>[0]["discovered"];
 
@@ -82,6 +82,19 @@ test("Album durchsuchen und filtern", () => {
   expect(names("", "nearly")).toEqual(["ultra-white"]);
   expect(names("ultra", "missing")).not.toContain("ultra-white");
   expect(names("gibtsnicht", "all")).toEqual([]);
+});
+
+test("Album-Vergleich", () => {
+  const album = (...ids: string[]) =>
+    albumEntries(list, ownedOf({ discovered: Object.fromEntries(ids.map((id) => [id, ["gewoehnlich"]])) as Discovered, cards: [] }));
+  const parts = compareAlbums(album("original", "monarch"), album("original", "assault", "ripper"));
+  const ids = (key: keyof typeof parts) => parts[key].map((entry) => entry.variety.id).sort();
+  expect([ids("missing"), ids("both"), ids("mine")]).toEqual([["assault", "ripper"], ["original"], ["monarch"]]);
+});
+
+test("Rangliste mit geteilten Plätzen", () => {
+  const people = [["Ben", 2], ["Anna", 5], ["Cleo", 2], ["Dora", 0]].map(([name, varieties]) => ({ name: name as string, varieties: varieties as number }));
+  expect(ranking(people).map((p) => [p.rank, p.name])).toEqual([[1, "Anna"], [2, "Ben"], [2, "Cleo"], [4, "Dora"]]);
 });
 
 test("jede Sorte hat eine gezeichnete Dose", () => {

@@ -1,7 +1,7 @@
 /** Verbindung zum Server. Scans warten auf dem Gerät, bis der Server sie bestätigt hat. */
 import { PACKS_PER_DAY, dayKey } from "../shared/rules";
 import type { AvatarId } from "../shared/profile";
-import type { Card, Circle, Entry, EntryEdit, FriendAlbum, Invite, ScanInput, State } from "../shared/types";
+import type { Card, Circle, Entry, EntryEdit, FeedItem, FriendAlbum, Invite, ScanInput, State } from "../shared/types";
 import * as idb from "./idb";
 import { forgetDrive, trashFolder } from "./drive";
 import { copyPhoto, removeAllPhotos, removePhotos, setPhotoOwner, syncPhotos } from "./photos";
@@ -123,6 +123,7 @@ const ownQueue = () => queue.filter((item) => item.user === state?.userId);
 async function forgetState(): Promise<void> {
   state = null;
   albums.clear();
+  feed = null;
   updatePhotoOwner();
   await idb.remove("kv", "state").catch(() => {});
 }
@@ -246,6 +247,18 @@ export async function friendAlbum(id: string): Promise<FriendAlbum> {
   return album;
 }
 
+export async function saveShowcase(cardIds: string[]): Promise<void> {
+  await request("POST", "showcase", { cardIds });
+  await refresh();
+}
+
+let feed: FeedItem[] | null = null;
+export const knownFeed = (): FeedItem[] | null => feed;
+export async function loadFeed(): Promise<FeedItem[]> {
+  feed = await request<FeedItem[]>("GET", "feed");
+  return feed;
+}
+
 export async function saveProfile(name: string, avatar: AvatarId): Promise<void> {
   await request("POST", "profile", { name, avatar });
   await refresh();
@@ -310,6 +323,7 @@ export function view(): View | null {
   return {
     ...state,
     circle: state.circle ?? NO_CIRCLE,
+    showcase: state.showcase ?? [],
     today: dayKey(Date.now()),
     offline,
     entries: [...entries, ...state.entries].sort((a, b) => b.at - a.at),

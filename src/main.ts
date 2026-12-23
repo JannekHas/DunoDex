@@ -18,6 +18,7 @@ import { homeScreen } from "./screens/home";
 import { packScreen } from "./screens/pack";
 import { photoScreen, scanScreen } from "./screens/scan";
 import { privacyScreen, settingsScreen } from "./screens/settings";
+import { showcaseScreen } from "./screens/showcase";
 import { statsScreen } from "./screens/stats";
 import { t } from "./texts";
 
@@ -41,7 +42,7 @@ for (const [key, label] of Object.entries(t.tabs)) {
 }
 const friendsTab = nav.querySelector<HTMLElement>("[data-tab=friends]")!;
 
-const TAB_OF: Record<string, string> = { card: "album", einladung: "friends" };
+const TAB_OF: Record<string, string> = { card: "album", einladung: "friends", vitrine: "home" };
 /** Hier läuft gerade etwas (Kamera, Animation). Neue Daten dürfen den Bildschirm nicht neu aufbauen. */
 const BUSY = new Set(["scan", "photo", "pack", "datenschutz"]);
 /** Eine Einladung, die vor der Anmeldung geöffnet wurde. Danach geht es einmal dort weiter. */
@@ -105,8 +106,10 @@ function render(): void {
     else if (name === "album") albumScreen(screen, data);
     else if (name === "card") cardScreen(screen, data, a);
     else if (name === "friends" && a === "neu") addFriendScreen(screen, data);
+    else if (name === "friends" && (a === "feed" || a === "board")) friendsScreen(screen, data, a);
     else if (name === "friends" && a) friendScreen(screen, data, a, b);
-    else if (name === "friends") friendsScreen(screen, data);
+    else if (name === "friends") friendsScreen(screen, data, "list");
+    else if (name === "vitrine") showcaseScreen(screen, data);
     else if (name === "einladung") inviteScreen(screen, a);
     else if (name === "stats" && a === "entries") entriesScreen(screen, data);
     else if (name === "stats") statsScreen(screen, data);
@@ -115,7 +118,7 @@ function render(): void {
   }
   screen.scrollTop = moved ? 0 : scroll;
   // Anfragen kommen von anderen, deshalb hier gleich nachsehen.
-  if (moved && name === "friends" && !a) void refresh();
+  if (moved && name === "friends" && (!a || a === "board")) void refresh();
 }
 
 window.addEventListener("hashchange", render);

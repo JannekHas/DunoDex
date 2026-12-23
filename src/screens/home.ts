@@ -11,6 +11,7 @@ import { t } from "../texts";
 import { tiltCard } from "../tilt";
 import { albumEntries, closest, ownedOf } from "../varieties";
 import { rarityDashes, tileCan } from "./album";
+import { showcaseBox } from "./showcase";
 
 export function homeScreen(root: HTMLElement, data: View): void {
   root.append(mainHead(t.appName, "", t.hello(data.userName), headButton("#/settings", t.profile, avatarSvg(data.avatar!))));
@@ -47,6 +48,7 @@ export function homeScreen(root: HTMLElement, data: View): void {
   }
   root.append(
     last ? lastCard(data, last) : el("p", "glass empty", t.noCards),
+    last ? showcaseBox(data) : "",
     last ? albumProgress(data) : "",
     el("p", "packs-left", t.packsLeft(packsLeft())),
   );

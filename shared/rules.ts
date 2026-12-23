@@ -6,6 +6,8 @@ export const PACKS_PER_DAY = 2;
 export const DAY_START_HOUR = 2;
 export const LATE_LIMIT_MS = 48 * 60 * 60 * 1000;
 export const CAFFEINE_HINT_MG = 400;
+/** So viele Lieblingskarten passen in die Vitrine. */
+export const SHOWCASE_SIZE = 3;
 export const FUSE_COUNT = 5;
 export const PITY_AFTER = 5;
 

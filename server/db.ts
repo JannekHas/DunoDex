@@ -86,6 +86,11 @@ function addProfiles(db: DatabaseSync): void {
       at INTEGER NOT NULL,
       PRIMARY KEY (from_id, to_id)
     );
+    CREATE TABLE IF NOT EXISTS showcase (
+      card_id TEXT PRIMARY KEY REFERENCES cards(id),
+      user_id TEXT NOT NULL REFERENCES users(id),
+      slot INTEGER NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS friendships_to ON friendships(to_id);
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,

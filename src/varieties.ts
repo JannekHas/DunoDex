@@ -39,6 +39,25 @@ export const closest = (entries: AlbumEntry[], amount: number): AlbumEntry[] =>
     .sort((a, b) => b.rarities.length - a.rarities.length)
     .slice(0, amount);
 
+/** Teilt die Sorten zweier Alben auf. "missing" fehlt mir, "mine" habe nur ich. */
+export function compareAlbums(own: AlbumEntry[], other: AlbumEntry[]): Record<"missing" | "both" | "mine", AlbumEntry[]> {
+  const found = (entries: AlbumEntry[]) => entries.filter((entry) => entry.rarities.length > 0);
+  const has = (entries: AlbumEntry[], id: string) => entries.some((entry) => entry.variety.id === id);
+  const [mine, theirs] = [found(own), found(other)];
+  return {
+    missing: theirs.filter((entry) => !has(mine, entry.variety.id)),
+    both: theirs.filter((entry) => has(mine, entry.variety.id)),
+    mine: mine.filter((entry) => !has(theirs, entry.variety.id)),
+  };
+}
+
+/** Rangliste nach entdeckten Sorten. Bei Gleichstand teilt man sich den Platz. */
+export function ranking<T extends { name: string; varieties: number }>(people: T[]): (T & { rank: number })[] {
+  return [...people]
+    .sort((a, b) => b.varieties - a.varieties || a.name.localeCompare(b.name, "de"))
+    .map((person) => ({ ...person, rank: 1 + people.filter((other) => other.varieties > person.varieties).length }));
+}
+
 export type AlbumFilter = "all" | "found" | "missing" | "nearly";
 const FILTERS: Record<AlbumFilter, (found: number) => boolean> = {
   all: () => true,

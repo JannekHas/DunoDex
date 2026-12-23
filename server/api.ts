@@ -35,6 +35,11 @@ export function createApi(game: Game, friends: Friends, currentUser: (req: Incom
         case "POST profile":
           game.setProfile(user, await readJson<{ name: string; avatar: string }>(req));
           return send(200, {});
+        case "POST showcase":
+          game.setShowcase(user, (await readJson<{ cardIds: string[] }>(req)).cardIds);
+          return send(200, {});
+        case "GET feed":
+          return send(200, friends.feed(user));
         case "DELETE account":
           game.deleteAccount(user);
           return send(200, {});

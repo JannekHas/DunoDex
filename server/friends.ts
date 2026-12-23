@@ -2,8 +2,8 @@
 import { randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import { type AvatarId, cleanName } from "../shared/profile.ts";
-import type { Rarity } from "../shared/rules.ts";
-import type { Circle, FriendAlbum, Invite, Owned, Person } from "../shared/types.ts";
+import { type Rarity, dayKey } from "../shared/rules.ts";
+import type { Card, Circle, FeedItem, FriendAlbum, Invite, Owned, Person } from "../shared/types.ts";
 import { GameError } from "./game.ts";
 
 type Row = Record<string, string | number | null>;
@@ -11,6 +11,17 @@ const toPerson = (row: Row): Person => ({
   id: row.id as string,
   name: row.name as string,
   avatar: row.avatar as AvatarId,
+});
+
+const FEED_SIZE = 30;
+
+/** Karte, wie andere sie sehen: ohne Kennung, denn darunter liegt das Foto, und mit dem Tag statt der Uhrzeit. */
+const shown = (row: Row): Card => ({
+  id: "",
+  varietyId: row.variety_id as string,
+  rarity: row.rarity as Rarity,
+  number: row.number as number | null,
+  date: Date.parse(`${dayKey(row.date as number)}T12:00:00Z`),
 });
 
 export class Friends {
@@ -85,7 +96,21 @@ export class Friends {
     return person;
   }
 
-  /** Nur Zahlen je Sorte und Rarität: keine einzelnen Karten, keine Daten, kein Koffein, keine Fotos. */
+  /** Die letzten gezogenen Karten von einem selbst und den Freunden. */
+  feed(user: string): FeedItem[] {
+    return this.all(
+      `SELECT c.*, u.id AS person, u.name, u.avatar FROM cards c JOIN users u ON u.id = c.user_id
+       WHERE c.number IS NOT NULL AND (u.id = ? OR u.id IN (
+         SELECT CASE from_id WHEN ? THEN to_id ELSE from_id END FROM friendships WHERE accepted = 1 AND ? IN (from_id, to_id)))
+       ORDER BY c.rowid DESC LIMIT ${FEED_SIZE}`,
+      user, user, user,
+    ).map((row) => ({
+      person: toPerson({ ...row, id: row.person! }),
+      card: { ...shown(row), id: row.person === user ? (row.id as string) : "" },
+    }));
+  }
+
+  /** Zahlen je Sorte und Rarität, dazu die Vitrine. Kein Koffein, keine Fotos, keine Uhrzeiten. */
   album(user: string, friend: string): FriendAlbum {
     if (!this.between(user, friend)?.accepted) throw new GameError(404, "Ihr seid nicht befreundet.");
     const owned = this.all(
@@ -98,7 +123,10 @@ export class Friends {
       count: row.count as number,
       best: row.best as number | null,
     }));
-    return { ...toPerson(this.get("SELECT id, name, avatar FROM users WHERE id = ?", friend)!), owned };
+    const showcase = this.all(
+      "SELECT c.* FROM showcase s JOIN cards c ON c.id = s.card_id WHERE s.user_id = ? ORDER BY s.slot", friend,
+    ).map(shown);
+    return { ...toPerson(this.get("SELECT id, name, avatar FROM users WHERE id = ?", friend)!), owned, showcase };
   }
 
   private inviteOf(user: string): string {

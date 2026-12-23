@@ -1,16 +1,20 @@
 /** Freunde: Liste, Anfragen, Einladungslink und das Album eines Freundes. */
-import type { FriendAlbum, Invite, Person } from "../../shared/types";
+import { addDays, dayKey } from "../../shared/rules";
+import type { FeedItem, FriendAlbum, Invite, Person } from "../../shared/types";
 import { avatarSvg } from "../avatars";
 import {
-  ServerError, type View, acceptFriend, acceptInvite, askFriend, friendAlbum, knownAlbum, readInvite, removeFriend,
+  ServerError, type View, acceptFriend, acceptInvite, askFriend, friendAlbum, knownAlbum, knownFeed, loadFeed, readInvite, removeFriend,
 } from "../data";
+import { formatDate } from "../card";
 import { ask, button, el, link, svg, toast } from "../dom";
 import { headButton, mainHead } from "../head";
 import { go } from "../router";
 import { t } from "../texts";
-import { albumEntries } from "../varieties";
+import { cardElement } from "../tilt";
+import { type AlbumEntry, albumEntries, compareAlbums, ownedOf, ranking } from "../varieties";
 import { albumTiles, head, rarityCounts, rarityList } from "./album";
 import { messageFor } from "./scan";
+import { showcaseRow } from "./showcase";
 
 const face = (person: Person) => el("span", "face", svg(avatarSvg(person.avatar)));
 
@@ -70,7 +74,87 @@ async function shareInvite(code: string): Promise<void> {
   }
 }
 
-export function friendsScreen(root: HTMLElement, data: View): void {
+type Tab = keyof typeof t.friendTabs;
+
+function tabs(current: Tab): HTMLElement {
+  return el(
+    "div",
+    "switch",
+    ...(Object.keys(t.friendTabs) as Tab[]).map((key) => {
+      const node = button(t.friendTabs[key], "", () => go(key === "list" ? "friends" : `friends/${key}`));
+      node.ariaPressed = String(key === current);
+      return node;
+    }),
+  );
+}
+
+/** Freunde mit drei Reitern: Liste, Neues und Rangliste. */
+export function friendsScreen(root: HTMLElement, data: View, tab: Tab): void {
+  const { friends } = data.circle;
+  const add = headButton("#/friends/neu", t.inviteTitle, PLUS);
+  const list = { list: friendList, feed: feedList, board: boardList }[tab](data);
+  list.prepend(tabs(tab));
+  root.append(mainHead(t.tabs.friends, friends.length ? t.friendCount(friends.length) : "", "", add), list);
+}
+
+/** Wer hat was gezogen? Eigene Karten zeigen das eigene Foto, die der anderen die gezeichnete Dose. */
+function feedList(data: View): HTMLElement {
+  const items = el("div", "feed");
+  const known = knownFeed();
+  if (known) show(known);
+  else items.append(el("p", "empty", t.loading));
+  loadFeed().then(
+    (next) => {
+      if (JSON.stringify(next) !== JSON.stringify(known)) show(next);
+    },
+    (error: unknown) => {
+      if (!known) items.replaceChildren(el("p", "empty", messageFor(error)));
+    },
+  );
+  return el("section", "friends", items);
+
+  function show(feed: FeedItem[]): void {
+    if (!feed.length) return items.replaceChildren(el("p", "glass empty", t.feedEmpty));
+    items.replaceChildren(
+      ...feed.map(({ person, card }) => {
+        const own = person.id === data.userId;
+        const name = data.varieties.find((v) => v.id === card.varietyId)?.name ?? card.varietyId;
+        const kept = own && data.cards.some((other) => other.id === card.id);
+        return link(
+          own ? (kept ? `#/card/${card.id}` : "#/album") : `#/friends/${person.id}`,
+          "glass person feed-item",
+          face(person),
+          el("div", "", el("p", "", t.drew(own ? null : person.name, name, t.rarity[card.rarity])), el("span", "", dayLabel(card.date))),
+          cardElement(card),
+        );
+      }),
+    );
+  }
+
+  function dayLabel(date: number): string {
+    const day = dayKey(date);
+    return day === data.today ? t.today : day === addDays(data.today, -1) ? t.yesterday : formatDate(date);
+  }
+}
+
+/** Es zählen nur entdeckte Sorten, nie Dosen, Karten oder Koffein. */
+function boardList(data: View): HTMLElement {
+  const me = { id: data.userId, name: data.userName, avatar: data.avatar!, varieties: Object.keys(data.discovered).length };
+  const rows = ranking([me, ...data.circle.friends]).map((person) => {
+    const own = person.id === me.id;
+    return link(
+      own ? "#/album" : `#/friends/${person.id}`,
+      own ? "glass person own" : "glass person",
+      el("strong", "rank", String(person.rank)),
+      face(person),
+      el("div", "", el("strong", "", own ? t.you : person.name)),
+      el("span", "", t.varietyCount(person.varieties)),
+    );
+  });
+  return el("section", "friends", ...rows, el("p", "tip", t.boardInfo));
+}
+
+function friendList(data: View): HTMLElement {
   const { friends, incoming, outgoing } = data.circle;
   const list = el("section", "friends");
   for (const person of incoming) {
@@ -112,8 +196,7 @@ export function friendsScreen(root: HTMLElement, data: View): void {
   if (!list.children.length) {
     list.append(el("div", "glass empty", el("p", "", t.noFriendsYet), link("#/friends/neu", "button primary", t.inviteTitle)));
   }
-  const add = headButton("#/friends/neu", t.inviteTitle, PLUS);
-  root.append(mainHead(t.tabs.friends, friends.length ? t.friendCount(friends.length) : "", "", add), list);
+  return list;
 }
 
 const PLUS =
@@ -167,6 +250,7 @@ export function friendScreen(root: HTMLElement, data: View, id: string, part: st
       const top = head(t.albumOf(album.name), `#/friends/${id}`, t.albumProgress(found, entries.length));
       return content.replaceChildren(top, albumTiles(entries, `#/friends/${id}`));
     }
+    if (part === "compare") return content.replaceChildren(...comparison(data, album, entries));
     const cards = album.owned.reduce((sum, item) => sum + item.count, 0);
     const firsts = data.firstOwners.filter((owner) => owner.name === album.name).length;
     const fact = (value: string, label: string) => el("p", "", el("strong", "", value), ` ${label}`);
@@ -190,11 +274,48 @@ export function friendScreen(root: HTMLElement, data: View, id: string, part: st
             fact(String(cards), t.cardsWord(cards)),
             firsts > 0 && fact(`${firsts}\u00d7`, "First Owner"),
           ),
-          link(`#/friends/${id}/album`, "button primary wide", t.openAlbum),
+          el(
+            "div",
+            "row",
+            link(`#/friends/${id}/compare`, "button secondary", t.compare),
+            link(`#/friends/${id}/album`, "button primary", t.openAlbum),
+          ),
         ),
+        album.showcase.length > 0 && el("section", "glass showcase", el("h2", "", t.showcase), showcaseRow(album.showcase, false)),
         rarityCounts(t.cardsByRarity, album.owned),
         remove,
       ),
+    );
+  }
+}
+
+type Part = keyof typeof t.compareTabs;
+let comparing: Part = "missing";
+
+/** Was fehlt mir, was haben beide, was habe nur ich? */
+function comparison(data: View, album: FriendAlbum, entries: AlbumEntry[]): HTMLElement[] {
+  const parts = compareAlbums(albumEntries(data.varieties, ownedOf(data)), entries);
+  const result = el("div");
+  const choices = (Object.keys(t.compareTabs) as Part[]).map((key) => {
+    const node = button(`${t.compareTabs[key]} ${parts[key].length}`, "", () => {
+      comparing = key;
+      draw();
+    });
+    node.dataset.part = key;
+    return node;
+  });
+  draw();
+  return [
+    head(t.compareWith(album.name), `#/friends/${album.id}`, ""),
+    el("div", "album-tools", el("div", "switch", ...choices)),
+    result,
+  ];
+
+  function draw(): void {
+    for (const node of choices) node.ariaPressed = String(node.dataset.part === comparing);
+    const base = comparing === "mine" ? "#/album" : `#/friends/${album.id}`;
+    result.replaceChildren(
+      parts[comparing].length ? albumTiles(parts[comparing], base) : el("p", "empty", t.compareEmpty[comparing]),
     );
   }
 }

@@ -135,7 +135,7 @@ test("Freunde sehen nur Sorte, Rarität, Anzahl und beste Nummer", async () => {
   });
   await befriend("a", "b");
   const { data } = await call("a", "GET", "friends/b");
-  expect(data).toEqual({ id: "b", name: "Ben", avatar: "mond", owned: [{ varietyId: "white", rarity: "gewoehnlich", count: 1, best: 1 }] });
+  expect(data).toEqual({ id: "b", name: "Ben", avatar: "mond", owned: [{ varietyId: "white", rarity: "gewoehnlich", count: 1, best: 1 }], showcase: [] });
   const { data: state } = await call("a", "GET", "state");
   expect(state.circle.friends).toEqual([{ id: "b", name: "Ben", avatar: "mond", varieties: 1 }]);
   for (const text of [JSON.stringify(data), JSON.stringify(state)]) {
@@ -170,4 +170,51 @@ test("ein gelöschtes Konto verschwindet auch bei den Freunden", async () => {
 test("ohne Anmeldung geht nichts", async () => {
   expect((await call("", "GET", "friends/a")).status).toBe(401);
   expect((await call("", "GET", "invites/x")).status).toBe(401);
+});
+
+test("Vitrine: nur eigene Karten, höchstens drei, Freunde sehen sie ohne Kennung und Uhrzeit", async () => {
+  const [card, foreign] = [draw("b", 995), draw("a")];
+  const put = async (user: string, cardIds: unknown) => (await call(user, "POST", "showcase", { cardIds })).status;
+  expect(await put("b", [foreign.id])).toBe(409);
+  expect(await put("b", ["1", "2", "3", "4"])).toBe(400);
+  expect(await put("b", "x")).toBe(400);
+  expect(await put("b", [card.id])).toBe(200);
+  expect((await call("b", "GET", "state")).data.showcase).toEqual([card.id]);
+  await befriend("a", "b");
+  const { data } = await call("a", "GET", "friends/b");
+  expect(data.showcase).toEqual([{ id: "", varietyId: "white", rarity: "legendaer", number: 1, date: expect.any(Number) }]);
+  expect(new Date(data.showcase[0].date).toISOString()).toMatch(/T12:00:00.000Z$/);
+  expect(await put("b", [])).toBe(200);
+  expect((await call("a", "GET", "friends/b")).data.showcase).toEqual([]);
+  await put("b", [card.id]);
+  expect((await call("b", "DELETE", "account")).status).toBe(200);
+});
+
+test("verschmolzene Karten verlassen die Vitrine", async () => {
+  const ids = [];
+  for (let day = 5; day > 0; day--) {
+    const at = Date.now() - day * 24 * HOUR;
+    const id = randomUUID();
+    game.recordScan("b", { id, barcode: null, varietyId: "white", custom: null, ml: 500, drunk: true, scannedAt: at, backfill: false }, at);
+    ids.push(game.openPack("b", id).id);
+  }
+  await call("b", "POST", "showcase", { cardIds: ids.slice(0, 2) });
+  game.fuse("b", { id: randomUUID(), cardIds: ids }, Date.now());
+  expect((await call("b", "GET", "state")).data.showcase).toEqual([]);
+});
+
+test("Neues: eigene Karten und die der Freunde, von Fremden nichts", async () => {
+  const [own, friends, stranger] = [draw("a"), draw("b"), draw("c")];
+  expect((await call("a", "GET", "feed")).data).toHaveLength(1);
+  await befriend("a", "b");
+  await call("c", "POST", "friends", { name: "Anna" }); // nur angefragt
+  const { data } = await call("a", "GET", "feed");
+  expect(data.map((item: { person: { name: string }; card: { id: string; number: number } }) => [item.person.name, item.card.id, item.card.number]))
+    .toEqual([["Ben", "", 2], ["Anna", own.id, 1]]);
+  const text = JSON.stringify(data);
+  for (const card of [friends, stranger]) expect(text).not.toContain(card.id);
+  expect(text).not.toMatch(/mg|drunk/);
+  for (const { card } of data) expect(new Date(card.date).toISOString()).toMatch(/T12:00:00.000Z$/);
+  await call("a", "DELETE", "friends/b");
+  expect((await call("a", "GET", "feed")).data).toHaveLength(1);
 });

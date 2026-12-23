@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import {
-  FUSE_COUNT, LATE_LIMIT_MS, PACKS_PER_DAY, RARITIES,
+  FUSE_COUNT, LATE_LIMIT_MS, PACKS_PER_DAY, RARITIES, SHOWCASE_SIZE,
   caffeineFor, dayKey, fuseResult, nextCommonsInRow, pickRarity, type Rarity,
 } from "../shared/rules.ts";
 import { AVATAR_IDS, NAME_RULE, cleanName, isValidName, type AvatarId } from "../shared/profile.ts";
@@ -86,6 +86,7 @@ export class Game {
         "SELECT * FROM cards WHERE user_id = ? AND consumed = 0 ORDER BY rowid DESC", user,
       ).map(toCard),
       discovered,
+      showcase: all("SELECT card_id FROM showcase WHERE user_id = ? ORDER BY slot", user).map((row) => row.card_id as string),
       firstOwners: all(
         "SELECT c.variety_id, c.rarity, u.name FROM cards c JOIN users u ON u.id = c.user_id WHERE c.number = 1",
       ).map((row) => ({
@@ -110,10 +111,26 @@ export class Game {
     });
   }
 
+  /** Ersetzt die ganze Vitrine. Nur eigene Karten, die es noch gibt. */
+  setShowcase(user: string, cardIds: unknown): void {
+    const ids = Array.isArray(cardIds) ? [...new Set(cardIds.map(String))] : null;
+    if (!ids || ids.length > SHOWCASE_SIZE) throw new GameError(400, `In die Vitrine passen ${SHOWCASE_SIZE} Karten.`);
+    this.transaction(() => {
+      this.run("DELETE FROM showcase WHERE user_id = ?", user);
+      for (const [slot, id] of ids.entries()) {
+        if (!this.get("SELECT 1 FROM cards WHERE id = ? AND user_id = ? AND consumed = 0", id, user)) {
+          throw new GameError(409, "Eine der Karten ist nicht mehr da.");
+        }
+        this.run("INSERT INTO showcase (card_id, user_id, slot) VALUES (?,?,?)", id, user, slot);
+      }
+    });
+  }
+
   /** Löscht alles Persönliche. Nummerierte Karten bleiben ohne Namen und Datum, damit ihre Nummern vergeben bleiben. */
   deleteAccount(user: string): void {
     this.transaction(() => {
       this.run("INSERT INTO users (id, name) VALUES (?, '') ON CONFLICT DO NOTHING", DELETED);
+      this.run("DELETE FROM showcase WHERE user_id = ?", user);
       this.run("DELETE FROM cards WHERE user_id = ? AND number IS NULL", user);
       this.run("UPDATE cards SET user_id = ?, date = 0 WHERE user_id = ?", DELETED, user);
       this.run("UPDATE OR IGNORE barcode_votes SET user_id = ?, scan_id = '', at = 0 WHERE user_id = ?", DELETED, user);
@@ -234,7 +251,10 @@ export class Game {
       }
       const rarity = fuseResult(first.rarity);
       if (!rarity) throw new GameError(400, `Karten ab ${RARITIES[3] === first.rarity ? "Episch" : "Legendär"} lassen sich nicht verschmelzen.`);
-      for (const id of ids) this.run("UPDATE cards SET consumed = 1 WHERE id = ?", id);
+      for (const id of ids) {
+        this.run("UPDATE cards SET consumed = 1 WHERE id = ?", id);
+        this.run("DELETE FROM showcase WHERE card_id = ?", id);
+      }
       this.run(
         "INSERT INTO cards (id, user_id, variety_id, rarity, number, date) VALUES (?,?,?,?,NULL,?)",
         input.id, user, first.varietyId, rarity, now,

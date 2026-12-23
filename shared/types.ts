@@ -60,6 +60,8 @@ export interface State {
   /** Je Sorte alle jemals entdeckten Raritäten, auch wenn die Karten verschmolzen wurden. */
   discovered: Record<string, Rarity[]>;
   firstOwners: { varietyId: string; rarity: Rarity; name: string }[];
+  /** Kennungen der eigenen Lieblingskarten. */
+  showcase: string[];
   circle: Circle;
 }
 export interface Person {
@@ -89,6 +91,12 @@ export interface Owned {
 }
 export interface FriendAlbum extends Person {
   owned: Owned[];
+  /** Karten anderer kommen immer ohne Kennung und nur mit dem Tag, nie mit der Uhrzeit. */
+  showcase: Card[];
+}
+export interface FeedItem {
+  person: Person;
+  card: Card;
 }
 export interface ScanInput {
   id: string;
