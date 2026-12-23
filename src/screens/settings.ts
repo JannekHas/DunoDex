@@ -24,7 +24,7 @@ function driveSection(data: View): HTMLElement {
   if (!data.drive) {
     return el(
       "div",
-      "drive",
+      "glass drive",
       el("h2", "", t.driveTitle),
       el("p", "", t.driveOff),
       link("./api/drive/connect", "button primary wide", t.driveConnect),
@@ -37,23 +37,23 @@ function driveSection(data: View): HTMLElement {
     }, () => {});
   void update().then(syncPhotos).then(update);
   const disconnect = button(t.driveDisconnect, "quiet", () => void confirmed(t.driveDisconnectAsk, t.driveDisconnect, disconnectDrive));
-  return el("div", "drive", el("h2", "", t.driveTitle), status, disconnect);
+  return el("div", "glass drive", el("h2", "", t.driveTitle), status, disconnect);
 }
 
 function installSection(): HTMLElement | null {
   const way = installWay();
   if (!way) return null;
   const action = way === "button" ? button(t.install, "secondary wide", () => void install()) : null;
-  return el("div", "drive", el("h2", "", t.installTitle), el("p", "", action ? t.installHint : t.installApple), action);
+  return el("div", "glass drive", el("h2", "", t.installTitle), el("p", "", action ? t.installHint : t.installApple), action);
 }
 
 export function settingsScreen(root: HTMLElement, data: View): void {
   root.append(
-    title(t.settings),
+    title(t.tabs.settings),
     el(
       "section",
       "prose",
-      el("div", "me", el("div", "avatar", svg(avatarSvg(data.avatar!))), el("strong", "", data.userName)),
+      el("div", "glass me", el("div", "avatar", svg(avatarSvg(data.avatar!))), el("strong", "", data.userName)),
       link("#/profil", "button secondary wide", t.editProfile),
       driveSection(data),
       installSection(),
@@ -67,7 +67,6 @@ export function settingsScreen(root: HTMLElement, data: View): void {
         void confirmed(t.deleteAccountAsk, t.deleteAccountYes, action, t.accountDeleted);
       }),
       el("p", "tip", t.disclaimer),
-      link("#/home", "quiet", t.back),
     ),
   );
 }
@@ -121,7 +120,7 @@ export function privacyScreen(root: HTMLElement): void {
       ),
       ...section(
         "Rechtsgrundlage und Dauer",
-        "Die Daten werden verarbeitet, um dir die App bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Sie bleiben gespeichert, bis du dein Konto in den Einstellungen löschst. Aus den Sicherungen werden sie nach 14 Tagen entfernt. Vergebene Kartennummern und Barcode-Zuordnungen bleiben ohne deinen Namen bestehen.",
+        "Die Daten werden verarbeitet, um dir die App bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Sie bleiben gespeichert, bis du dein Konto im Profil löschst. Aus den Sicherungen werden sie nach 14 Tagen entfernt. Vergebene Kartennummern und Barcode-Zuordnungen bleiben ohne deinen Namen bestehen.",
       ),
       ...section(
         "Deine Rechte",

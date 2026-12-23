@@ -1,52 +1,37 @@
-import { CAFFEINE_HINT_MG } from "../../shared/rules";
-import { summarize } from "../../shared/stats";
+import type { Card } from "../../shared/types";
+import { formatDate } from "../card";
 import { type View, packsLeft } from "../data";
 import { button, el, link, svg } from "../dom";
+import { mainHead } from "../head";
 import { install, installWay } from "../install";
 import { packSvg } from "../pack";
 import { t } from "../texts";
 import { tiltCard } from "../tilt";
 
-const GEAR =
-  '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M10.3 2.8h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4L5 17l-.7-1.7-2.6-.5v-3.4l2.6-.5L5 9.2 3.5 7l2.4-2.4L8.1 6.1l1.7-.7z" transform="translate(0 -1)"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
-
 export function homeScreen(root: HTMLElement, data: View): void {
-  const { mg } = summarize(data.entries, "tag", data.today);
-  const gear = link("#/settings", "icon-button", svg(GEAR));
-  gear.ariaLabel = t.settings;
-
-  const bar = el("div", "caffeine-bar", el("div", "caffeine-fill"));
-  bar.style.setProperty("--share", String(Math.min(1, mg / CAFFEINE_HINT_MG)));
-  bar.setAttribute("role", "img");
-  bar.ariaLabel = `${t.caffeineToday}: ${t.caffeineOf(mg, CAFFEINE_HINT_MG)}`;
-
-  root.append(
-    el("header", "top", el("h1", "", t.appName), gear),
-    el(
-      "section",
-      "caffeine",
-      el("p", "caffeine-line", el("span", "", t.caffeineToday), el("strong", "", t.caffeineOf(mg, CAFFEINE_HINT_MG))),
-      bar,
-      mg >= CAFFEINE_HINT_MG && el("p", "tip", t.caffeineHint),
-    ),
-  );
+  root.append(mainHead(data, t.appName, "", t.hello(data.userName)));
 
   if (data.packs.length) {
-    const row = el("div", "waiting-row");
-    for (const pack of data.packs) {
-      const variety = data.varieties.find((v) => v.id === pack.varietyId);
-      const waits = data.waitingForServer.has(pack.id);
+    const many = data.packs.length > 1;
+    const tiles = data.packs.map((pack, index) => {
+      const name = data.varieties.find((v) => v.id === pack.varietyId)?.name ?? "";
       const item = link(
         `#/pack/${pack.id}`,
-        "waiting-pack",
+        "glass waiting-pack",
         svg(packSvg()),
-        el("span", "", variety?.name ?? ""),
-        waits && el("small", "", t.packOffline),
+        el(
+          "div",
+          "",
+          el("h2", "", many ? t.packOf(index + 1, data.packs.length) : t.waiting),
+          el("p", "", name),
+          data.waitingForServer.has(pack.id) && el("p", "", t.packOffline),
+          el("span", "button primary", t.openPack),
+        ),
       );
-      item.ariaLabel = t.openPackOf(variety?.name ?? "");
-      row.append(item);
-    }
-    root.append(el("section", "waiting", el("h2", "", t.waiting(data.packs.length)), row));
+      item.ariaLabel = t.openPackOf(name);
+      return item;
+    });
+    root.append(el("section", many ? "waiting many" : "waiting", ...tiles));
   }
 
   const last = data.cards[0];
@@ -57,11 +42,32 @@ export function homeScreen(root: HTMLElement, data: View): void {
     root.append(hintBox(INSTALL_SEEN, t.installHint, button(t.install, "secondary", () => void install())));
   }
   root.append(
+    last ? lastCard(data, last) : el("p", "glass empty", t.noCards),
+    el("p", "packs-left", t.packsLeft(packsLeft())),
+  );
+}
+
+function lastCard(data: View, card: Card): HTMLElement {
+  const date = formatDate(card.date);
+  const facts = el(
+    "dl",
+    "",
+    el("dt", "", t.number),
+    el("dd", "", card.number === null ? t.tradeUp : `#${card.number}`),
+    el("dt", "", t.drawnOn),
+    el("dd", "", date === formatDate(Date.now()) ? t.today : date),
+  );
+  return el(
+    "section",
+    "glass last-card",
+    tiltCard(card),
     el(
-      "section",
-      "last-card",
-      last ? tiltCard(last) : el("p", "empty", t.noCards),
-      el("p", "packs-left", t.packsLeft(packsLeft())),
+      "div",
+      "",
+      el("p", "", t.lastCard),
+      el("h2", "", data.varieties.find((v) => v.id === card.varietyId)?.name ?? ""),
+      el("p", "chip", t.rarity[card.rarity]),
+      facts,
     ),
   );
 }
@@ -75,6 +81,6 @@ function hintBox(key: string, text: string, action: HTMLElement): HTMLElement {
     localStorage.setItem(key, "1");
     hint.remove();
   });
-  const hint = el("section", "hint-box", el("p", "", text), el("div", "row", later, action));
+  const hint = el("section", "glass hint-box", el("p", "", text), el("div", "row", later, action));
   return hint;
 }

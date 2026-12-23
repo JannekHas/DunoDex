@@ -70,7 +70,7 @@ export function profileScreen(root: HTMLElement, data: View): void {
     }
   });
   root.append(
-    el("header", "top", el("div", "", el("h1", "", isNew ? t.welcome : t.profile), isNew && el("p", "", t.profileInfo))),
+    el("header", "top", el("div", "", el("h1", "", isNew ? t.welcome : t.editProfile), isNew && el("p", "", t.profileInfo))),
     form,
   );
 }

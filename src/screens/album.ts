@@ -1,12 +1,14 @@
 import { FUSE_COUNT, RARITIES, type Rarity, fuseResult } from "../../shared/rules";
-import type { Card } from "../../shared/types";
-import { RARITY_COLOR, canIcon } from "../card";
+import type { Card, Variety } from "../../shared/types";
+import { canSvg } from "../cans";
+import { RARITY_COLOR } from "../card";
 import { type View, fuse } from "../data";
 import { ask, button, el, link, svg, toast } from "../dom";
+import { mainHead } from "../head";
 import { go } from "../router";
 import { t } from "../texts";
 import { cardElement, tiltCard } from "../tilt";
-import { albumVarieties } from "../varieties";
+import { type AlbumEntry, albumEntries } from "../varieties";
 import { messageFor } from "./scan";
 
 const head = (title: string, back: string, info: string) => {
@@ -15,21 +17,43 @@ const head = (title: string, back: string, info: string) => {
   return el("header", "top with-back", arrow, el("div", "", el("h1", "", title), el("p", "", info)));
 };
 
-/** Ebene 1: alle Sorten stehen wie Dosen im Regal. */
-export function albumScreen(root: HTMLElement, data: View): void {
-  const found = (id: string) => data.discovered[id]?.length ?? 0;
-  const shelf = el("ul", "shelf");
-  const varieties = albumVarieties(data);
-  for (const variety of varieties) {
-    const count = found(variety.id);
-    const item = link(`#/album/${variety.id}`, count ? "" : "unknown", svg(canIcon(variety, count)), el("span", "", variety.name));
-    item.ariaLabel = `${variety.name}: ${t.discoveredOf(count)}`;
-    shelf.append(el("li", "", item));
+/** Dose, die schräg über den Rand ihrer Kachel hinausragt. */
+const tileCan = (variety: Variety) =>
+  el("div", "tile-can", svg(`<svg viewBox="-30 -30 720 1740" aria-hidden="true">${canSvg(variety.id, variety.color)}</svg>`));
+
+/** Fünf Striche: einer pro Rarität, farbig ab dem Fund. */
+function rarityDashes(found: Rarity[]): HTMLElement {
+  const dashes = el("span", "dashes");
+  for (const rarity of RARITIES) {
+    const dash = el("i", found.includes(rarity) ? "on" : "");
+    dash.style.setProperty("--rarity", RARITY_COLOR[rarity]);
+    dashes.append(dash);
   }
-  const discovered = varieties.filter((v) => found(v.id)).length;
+  return dashes;
+}
+
+function tile({ variety, cards, rarities }: AlbumEntry): HTMLElement {
+  const known = rarities.length > 0;
+  const item = link(
+    `#/album/${variety.id}`,
+    known ? "tile" : "tile unknown",
+    tileCan(variety),
+    el("strong", "", variety.name),
+    el("small", "", known ? t.count(cards) : t.missingVariety),
+    rarityDashes(rarities),
+  );
+  item.style.setProperty("--variety", variety.color);
+  item.ariaLabel = `${variety.name}: ${t.count(cards)}, ${t.discoveredOf(rarities.length)}`;
+  return el("li", "", item);
+}
+
+/** Ebene 1: alle Sorten als Kacheln. */
+export function albumScreen(root: HTMLElement, data: View): void {
+  const entries = albumEntries(data);
+  const discovered = entries.filter((entry) => entry.rarities.length).length;
   root.append(
-    el("header", "top", el("div", "", el("h1", "", t.tabs.album), el("p", "", t.albumProgress(discovered, varieties.length)))),
-    shelf,
+    mainHead(data, t.tabs.album, t.albumProgress(discovered, entries.length)),
+    el("ul", "tiles", ...entries.map(tile)),
   );
 }
 
@@ -60,7 +84,11 @@ export function varietyScreen(root: HTMLElement, data: View, varietyId: string):
     row.dataset.rarity = rarity;
     list.append(el("li", "", row));
   }
-  root.append(head(variety.name, "#/album", t.discoveredOf(discovered.length)), list);
+  const top = head(variety.name, "#/album", t.discoveredOf(discovered.length));
+  const can = tileCan(variety);
+  if (!discovered.length) can.classList.add("unknown");
+  top.append(can);
+  root.append(top, list);
 }
 
 /** Ebene 3: alle eigenen Karten einer Rarität, dazu das Verschmelzen. */

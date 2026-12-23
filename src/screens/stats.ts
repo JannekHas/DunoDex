@@ -1,7 +1,10 @@
-import { type Period, periodStart, summarize } from "../../shared/stats";
+import { CAFFEINE_HINT_MG, RARITIES } from "../../shared/rules";
+import { type Period, caffeineBars, periodStart, summarize } from "../../shared/stats";
+import { RARITY_COLOR } from "../card";
 import { type View, deleteEntry, submitScan } from "../data";
 import { ask, button, el, toast } from "../dom";
 import { chooseCan } from "../form";
+import { mainHead } from "../head";
 import { t } from "../texts";
 import { messageFor } from "./scan";
 
@@ -11,7 +14,7 @@ export function statsScreen(root: HTMLElement, data: View): void {
   const nameOf = (key: string) => data.varieties.find((v) => v.id === key)?.name ?? key;
   const switcher = el("div", "switch");
   const result = el("div", "stats");
-  root.append(el("header", "top", el("h1", "", t.tabs.stats)), switcher, result);
+  root.append(mainHead(data, t.tabs.stats), switcher, result);
   draw();
 
   function draw(): void {
@@ -52,18 +55,48 @@ export function statsScreen(root: HTMLElement, data: View): void {
     }
     result.replaceChildren(
       el(
-        "p",
+        "div",
         "totals",
-        el("strong", "", String(sum.cans)),
-        ` ${t.cans(sum.cans)} `,
-        el("strong", "", sum.mg.toLocaleString("de-DE")),
-        ` ${t.mg}`,
+        el("div", "glass", el("p", "", t.cans(sum.cans)), el("strong", "", String(sum.cans))),
+        el("div", "glass", el("p", "", t.caffeineTitle), el("strong", "", sum.mg.toLocaleString("de-DE"), el("small", "", " mg"))),
       ),
-      period === "tag" || !sum.cans ? "" : el("p", "", t.perDay(sum.mgPerDay)),
-      sum.favorite === null ? "" : el("p", "", t.favorite(nameOf(sum.favorite))),
+      summarize(data.entries, "tag", data.today).mg >= CAFFEINE_HINT_MG ? el("p", "glass tip", t.caffeineHint) : "",
+      sum.cans ? caffeine(sum) : "",
+      ownCards(),
       button(t.backfill, "secondary wide", () => void backfill()),
-      entries.length ? list : el("p", "empty", t.noEntries),
+      entries.length ? el("section", "glass", el("h2", "", t.entries), list) : el("p", "empty", t.noEntries),
     );
+  }
+
+  function caffeine(sum: ReturnType<typeof summarize>): HTMLElement | string {
+    const info = [period === "tag" ? "" : t.perDay(sum.mgPerDay), sum.favorite === null ? "" : t.favorite(nameOf(sum.favorite))];
+    const texts = info.filter(Boolean).map((text) => el("p", "", text));
+    const bars = caffeineBars(data.entries, period, data.today);
+    if (!bars.length) return el("section", "glass", ...texts);
+    const most = Math.max(...bars.map((bar) => bar.mg), 1);
+    const chart = el("ul", bars.length > 12 ? "bars narrow" : "bars");
+    for (const { label, mg, now } of bars) {
+      const column = el("i");
+      column.style.height = `${(mg / most) * 100}%`;
+      const item = el("li", now ? "now" : "", column, el("span", "", label));
+      item.title = `${label}: ${mg} mg`;
+      chart.append(item);
+    }
+    return el("section", "glass", el("h2", "", period === "jahr" ? t.perMonthTitle : t.perDayTitle), chart, ...texts);
+  }
+
+  /** Eigene Karten nach Rarität, unabhängig vom Zeitraum. */
+  function ownCards(): HTMLElement {
+    const counts = RARITIES.map((rarity) => data.cards.filter((card) => card.rarity === rarity).length);
+    const most = Math.max(...counts, 1);
+    const list = el("ul", "card-counts");
+    for (const [index, rarity] of RARITIES.entries()) {
+      const fill = el("i");
+      fill.style.width = `${(counts[index]! / most) * 100}%`;
+      fill.style.background = RARITY_COLOR[rarity];
+      list.append(el("li", "", el("span", "", t.rarity[rarity]), el("b", "", fill), el("strong", "", String(counts[index]))));
+    }
+    return el("section", "glass", el("h2", "", t.yourCards), list);
   }
 
   async function removeEntry(id: string): Promise<void> {

@@ -3,7 +3,7 @@ import { NAME_RULE } from "../shared/profile";
 /** Alle sichtbaren Texte an einer Stelle, damit später Englisch dazukommen kann. */
 export const t = {
   appName: "DunoDex",
-  tabs: { home: "Home", album: "Album", scan: "Scan", stats: "Statistik" },
+  tabs: { home: "Home", album: "Album", scan: "Scan", stats: "Statistik", settings: "Profil" },
   rarity: {
     gewoehnlich: "Gewöhnlich",
     ungewoehnlich: "Ungewöhnlich",
@@ -21,14 +21,18 @@ export const t = {
     `${n === 1 ? "Ein Scan brachte" : `${n} Scans brachten`} kein Pack, weil das Tageslimit schon erreicht war. Das Koffein ist gezählt.`,
 
   // Home
-  settings: "Einstellungen",
-  caffeineToday: "Koffein heute",
-  caffeineOf: (mg: number, limit: number) => `${mg} von ${limit} mg`,
+  hello: (name: string) => `Hallo ${name}`,
+  lastCard: "Letzte Karte",
+  number: "Nummer",
+  drawnOn: "Gezogen",
+  today: "Heute",
   caffeineHint:
-    "400 mg am Tag gelten laut EFSA für gesunde Erwachsene als unbedenklich. Der Wert gilt nicht für Kinder, Schwangere oder Menschen mit Vorerkrankungen und ersetzt keine medizinische Beratung.",
+    "Heute sind es mindestens 400 mg. So viel am Tag gilt laut EFSA für gesunde Erwachsene als unbedenklich. Der Wert gilt nicht für Kinder, Schwangere oder Menschen mit Vorerkrankungen und ersetzt keine medizinische Beratung.",
   packsLeft: (n: number) =>
     n === 0 ? "Heute sind keine Packs mehr frei" : `Noch ${n} ${n === 1 ? "Pack" : "Packs"} heute`,
-  waiting: (n: number) => (n === 1 ? "1 Pack wartet auf dich" : `${n} Packs warten auf dich`),
+  waiting: "1 Pack wartet",
+  packOf: (n: number, all: number) => `Pack ${n} von ${all}`,
+  openPack: "Öffnen",
   openPackOf: (name: string) => `Pack öffnen: ${name}`,
   packOffline: "wartet auf Verbindung",
   noCards: "Noch keine Karte. Scanne deine erste Dose und öffne ein Pack.",
@@ -81,6 +85,7 @@ export const t = {
   albumProgress: (n: number, all: number) => `${n} von ${all} Sorten entdeckt`,
   discoveredOf: (n: number) => `${n} von 5 Raritäten`,
   notFound: "Noch nicht entdeckt",
+  missingVariety: "Fehlt noch",
   count: (n: number) => (n === 1 ? "1 Karte" : `${n} Karten`),
   allFused: "Alle verschmolzen",
   lowest: (label: string) => `Beste Nummer ${label}`,
@@ -102,7 +107,11 @@ export const t = {
   // Statistik
   periods: { tag: "Tag", woche: "Woche", monat: "Monat", jahr: "Jahr" },
   cans: (n: number) => (n === 1 ? "Dose" : "Dosen"),
-  mg: "mg Koffein",
+  caffeineTitle: "Koffein",
+  perDayTitle: "Koffein pro Tag",
+  perMonthTitle: "Koffein pro Monat",
+  yourCards: "Deine Karten",
+  entries: "Einträge",
   perDay: (mg: number) => `Im Schnitt ${mg} mg am Tag`,
   favorite: (name: string) => `Lieblingssorte: ${name}`,
   noEntries: "In diesem Zeitraum gibt es keine Einträge.",
@@ -113,7 +122,7 @@ export const t = {
   notDrunkShort: "nicht getrunken",
   entryWaiting: "Dieser Eintrag ist noch nicht beim Server. Versuch es mit Verbindung nochmal.",
 
-  // Einstellungen
+  // Profil und Einstellungen
   privacyPage: "Datenschutz",
   disclaimer:
     "Inoffizielles Fanprojekt ohne Verbindung zu Monster Energy. Sortennamen dienen nur als Produktbezeichnung.",
@@ -156,7 +165,6 @@ export const t = {
   loginData: "DunoDex bekommt von Google nur eine Kennung, weder deinen Namen noch deine E-Mail-Adresse.",
   loginFailed: "Die Anmeldung hat nicht geklappt. Versuch es bitte nochmal.",
   welcome: "Willkommen",
-  profile: "Profil",
   profileInfo: "Wähle einen Namen und einen Avatar.",
   userName: "Benutzername",
   userNameInfo: `${NAME_RULE}. Andere sehen ihn, wenn du First Owner wirst.`,

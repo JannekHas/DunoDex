@@ -15,6 +15,7 @@
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
+    "@fontsource-variable/lexend": "^5.3.1",
     "@fontsource/dela-gothic-one": "^5.3.1",
     "@fontsource/m-plus-rounded-1c": "^5.3.1",
     "@fontsource/tilt-neon": "^5.3.1",

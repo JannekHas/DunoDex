@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RARITIES, dayKey, fuseResult, nextCommonsInRow, pickRarity } from "../shared/rules";
-import { periodStart, summarize } from "../shared/stats";
+import { caffeineBars, periodStart, summarize } from "../shared/stats";
 import type { Entry } from "../shared/types";
 
 const count = (commons: number) => {
@@ -63,5 +63,19 @@ describe("Statistik", () => {
   });
   it("kommt mit null Einträgen klar", () => {
     expect(summarize([], "jahr", "2026-12-22")).toEqual({ cans: 0, mg: 0, mgPerDay: 0, favorite: null });
+  });
+  it("teilt das Koffein auf Balken auf", () => {
+    const list = [entry("2026-12-22", 160), entry("2026-12-22", 100), entry("2026-12-20", 50), entry("2026-11-30", 80), entry("2025-12-22", 70), entry("2026-12-23", 160, "a", false)];
+    const week = caffeineBars(list, "woche", "2026-12-23");
+    expect(week.map((bar) => bar.mg)).toEqual([0, 260, 0, 0, 0, 0, 0]);
+    expect(week.findIndex((bar) => bar.now)).toBe(2);
+    const month = caffeineBars(list, "monat", "2026-12-23");
+    expect(month).toHaveLength(31);
+    expect([month[19]!.mg, month[21]!.mg, month[22]!.now]).toEqual([50, 260, true]);
+    expect(caffeineBars(list, "monat", "2028-02-10")).toHaveLength(29);
+    const year = caffeineBars(list, "jahr", "2026-12-23");
+    expect(year).toHaveLength(12);
+    expect([year[10]!.mg, year[11]!.mg, year[11]!.now]).toEqual([80, 310, true]);
+    expect(caffeineBars(list, "tag", "2026-12-23")).toEqual([]);
   });
 });

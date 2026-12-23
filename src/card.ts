@@ -2,8 +2,9 @@
  * Die fünf Kartendesigns: Comic-Kacheln mit Neonröhren und ein abgesetzter, schräger Kasten unten.
  * Jede Karte ist ein SVG und lässt sich dadurch beliebig groß zeigen.
  */
-import { RARITIES, type Rarity } from "../shared/rules";
+import type { Rarity } from "../shared/rules";
 import type { Card, Variety } from "../shared/types";
+import { canSvg } from "./cans";
 import { esc } from "./dom";
 import { CAN, CAN_PATH } from "./template";
 import { t } from "./texts";
@@ -90,29 +91,18 @@ function sparkles(count: number, seed: number): string {
   return out;
 }
 
-/** Dose als Sticker: dicker weißer Rand, darin das Foto oder ein Platzhalter. */
-function canSticker(photo: string | null, color: string): string {
+/** Dose als Sticker: dicker weißer Rand, darin das Foto oder die gezeichnete Dose. */
+function canSticker(photo: string | null, varietyId: string, color?: string): string {
   const [x, y, height] = [326, 362, 610];
   const scale = height / CAN.height;
   const move = `translate(${n(x - (CAN.width * scale) / 2)} ${n(y - height / 2)}) scale(${scale.toFixed(4)})`;
   const inside = photo
     ? `<image href="${esc(photo)}" width="${CAN.width}" height="${CAN.height}" preserveAspectRatio="none"/>`
-    : placeholderCan(color);
+    : canSvg(varietyId, color);
   return (
     `<g transform="rotate(7 ${x} ${y}) ${move}">` +
     `<path d="${CAN_PATH}" transform="translate(34 42)" fill="${INK}" stroke="${INK}" stroke-width="104" stroke-linejoin="round" opacity=".28"/>` +
     `<path d="${CAN_PATH}" fill="#fff" stroke="#fff" stroke-width="104" stroke-linejoin="round"/>${inside}</g>`
-  );
-}
-
-/** Neutrale Dose in der Sortenfarbe, bewusst ohne Logo oder echtes Dosendesign. */
-export function placeholderCan(color: string): string {
-  return (
-    `<path d="${CAN_PATH}" fill="${esc(color)}"/>` +
-    `<path d="M75 40Q330 0 585 40L585 75Q650 130 660 215H0Q10 130 75 75Z" fill="#c9d0da"/>` +
-    `<path d="M0 1540H660Q650 1610 590 1650Q330 1700 70 1650Q10 1610 0 1540Z" fill="#c9d0da"/>` +
-    `<path d="M0 1120L660 700V940L0 1360Z" fill="#fff" opacity=".35"/>` +
-    `<path d="M70 215H165V1540H70Z" fill="#fff" opacity=".3"/><path d="M560 215H660V1540H560Z" fill="${INK}" opacity=".16"/>`
   );
 }
 
@@ -195,7 +185,7 @@ export function cardSvg(card: Card, variety: Variety | undefined, photo: string 
     `<clipPath id="${id}"><rect width="${W}" height="${H}" rx="32"/></clipPath><g clip-path="url(#${id})">` +
     `<rect width="${W}" height="${H}" fill="${tone.wall}"/>` +
     tiles + frames +
-    canSticker(photo, variety?.color ?? "#9aa3b2") +
+    canSticker(photo, card.varietyId, variety?.color) +
     (rarity === "legendaer" ? sparkles(16, 42) : "") +
     neonText(number, 572, 106, card.number === null ? 40 : 54, tone, 'text-anchor="end"', 34) +
     `<path d="${BOX}" fill="${tone.wall}"/>` + tube(BOX, tone.glow, tone.tube, width) +
@@ -223,16 +213,3 @@ export const formatDate = (time: number): string =>
   new Date(time).toLocaleDateString("de-DE", {
     day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin",
   });
-
-/** Dose als Album-Symbol. Pro entdeckter Rarität füllt sie sich von unten um 20 %. */
-export function canIcon(variety: Variety, discovered: number): string {
-  const id = `fill${++counter}`;
-  const height = (CAN.height * discovered) / RARITIES.length;
-  return (
-    `<svg viewBox="-30 -30 ${CAN.width + 60} ${CAN.height + 60}" aria-hidden="true">` +
-    `<clipPath id="${id}"><rect x="-30" y="${CAN.height - height}" width="${CAN.width + 60}" height="${height + 30}"/></clipPath>` +
-    `<path d="${CAN_PATH}" class="can-empty"/>` +
-    `<g clip-path="url(#${id})">${placeholderCan(variety.color)}</g>` +
-    `<path d="${CAN_PATH}" class="can-outline"/></svg>`
-  );
-}

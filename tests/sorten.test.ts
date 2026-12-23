@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { caffeineFor } from "../shared/rules";
-import type { Variety } from "../shared/types";
-import { albumVarieties } from "../src/varieties";
+import type { Card, Variety } from "../shared/types";
+import { CAN_DESIGNS, MOTIFS, canSvg } from "../src/cans";
+import { albumEntries } from "../src/varieties";
 
 const list = JSON.parse(readFileSync("server/sorten.json", "utf8")) as Variety[];
 const codes = list.flatMap((variety) => variety.barcodes.map((barcode) => barcode.code));
@@ -30,8 +31,8 @@ test("alle Barcodes haben 13 Stellen und eine richtige Prüfziffer", () => {
 });
 
 test("alte Sorten erscheinen im Album erst nach dem eigenen Fund", () => {
-  const ids = (discovered: Parameters<typeof albumVarieties>[0]["discovered"]) =>
-    albumVarieties({ varieties: list, discovered }).map((v) => v.id);
+  const ids = (discovered: Parameters<typeof albumEntries>[0]["discovered"]) =>
+    albumEntries({ varieties: list, discovered, cards: [] }).map((entry) => entry.variety.id);
   expect(ids({})).toHaveLength(32);
   expect(ids({})).not.toContain("ripper");
   expect(ids({ ripper: ["selten"] })).toHaveLength(33);
@@ -44,4 +45,22 @@ test("Koffein laut Hersteller je 500-ml-Dose", () => {
   expect(mg("ultra-white")).toBe(150);
   expect(mg("ultra-fantasy-ruby")).toBe(160);
   expect(mg("espresso-milk", 250)).toBe(150);
+});
+
+test("im Album stehen die Sorten mit den meisten Karten vorn", () => {
+  const cards = ["original", "original", "ultra-white", "ultra-white", "ultra-white", "assault"].map((varietyId) => ({ varietyId }) as Card);
+  const discovered = {
+    original: ["gewoehnlich"], "ultra-white": ["gewoehnlich"], assault: ["gewoehnlich"],
+    monarch: ["selten"], // entdeckt, aber alle Karten verschmolzen
+  } as Parameters<typeof albumEntries>[0]["discovered"];
+  const entries = albumEntries({ varieties: list, discovered, cards });
+  expect(entries.slice(0, 5).map((entry) => [entry.variety.id, entry.cards])).toEqual([
+    ["ultra-white", 3], ["original", 2], ["assault", 1], ["monarch", 0], ["zero-sugar", 0],
+  ]);
+});
+
+test("jede Sorte hat eine gezeichnete Dose", () => {
+  expect(Object.keys(CAN_DESIGNS).sort()).toEqual(list.map((v) => v.id).sort());
+  for (const [, , motif] of Object.values(CAN_DESIGNS)) expect(MOTIFS, motif).toHaveProperty(motif);
+  for (const id of [...Object.keys(CAN_DESIGNS), "neue-sorte"]) expect(canSvg(id, "#123456")).not.toMatch(/undefined|NaN/);
 });

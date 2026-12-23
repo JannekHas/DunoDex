@@ -1,6 +1,5 @@
 import "@fontsource/tilt-neon/latin-400.css";
 import "@fontsource/dela-gothic-one/latin-400.css";
-import "@fontsource/m-plus-rounded-1c/latin-500.css";
 import "@fontsource/m-plus-rounded-1c/latin-800.css";
 import "./style.css";
 import type { Rarity } from "../shared/rules";
@@ -28,15 +27,17 @@ const ICONS: Record<keyof typeof t.tabs, string> = {
   album: "M5 4h14v16H5zM9 4v16M12.5 9h3.5",
   scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8",
   stats: "M5 20v-7M12 20V4M19 20v-11",
+  settings: "M12 12a4 4 0 100-8 4 4 0 000 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500",
 };
 for (const [key, label] of Object.entries(t.tabs)) {
-  const icon = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${ICONS[key as keyof typeof ICONS]}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const tab = link(`#/${key}`, "tab", svg(icon), el("span", "", label));
+  const icon = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${ICONS[key as keyof typeof ICONS]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const tab = link(`#/${key}`, "tab", svg(icon));
+  tab.ariaLabel = label;
   tab.dataset.tab = key;
   nav.append(tab);
 }
 
-const TAB_OF: Record<string, string> = { card: "album", settings: "home", profil: "home" };
+const TAB_OF: Record<string, string> = { card: "album", profil: "settings", datenschutz: "settings" };
 /** Hier läuft gerade etwas (Kamera, Animation). Neue Daten dürfen den Bildschirm nicht neu aufbauen. */
 const BUSY = new Set(["scan", "photo", "pack", "datenschutz"]);
 
