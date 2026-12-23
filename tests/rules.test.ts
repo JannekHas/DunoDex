@@ -51,7 +51,7 @@ describe("Tageswechsel um 2:00 Uhr deutscher Zeit", () => {
 
 describe("Statistik", () => {
   const entry = (day: string, mg: number, varietyId = "a", drunk = true): Entry =>
-    ({ id: day + mg, varietyId, customName: null, ml: 500, mg, drunk, at: 0, day });
+    ({ id: day + mg, varietyId, customName: null, ml: 500, mg, drunk, at: 0, day, pack: false });
   it("beginnt die Woche am Montag", () => {
     expect(periodStart("woche", "2026-12-22")).toBe("2026-12-21");
     expect(periodStart("woche", "2026-12-27")).toBe("2026-12-21");

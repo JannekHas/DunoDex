@@ -257,3 +257,43 @@ describe("Profil und Konto", () => {
     expect(state.varieties[0]!.barcodes.map((b) => b.code)).toContain("4000000000006");
   });
 });
+
+describe("Einträge bearbeiten", () => {
+  const edit = { varietyId: "white", custom: null, ml: 500, drunk: true };
+  const first = () => game.state("j", NOW).entries[0]!;
+  it("ändert Größe und Haken und rechnet das Koffein neu", () => {
+    const input = scan();
+    game.recordScan("j", input, NOW);
+    game.editEntry("j", input.id, { ...edit, ml: 250, drunk: false });
+    expect(first()).toMatchObject({ ml: 250, mg: 80, drunk: false, varietyId: "white", pack: true });
+  });
+  it("ändert die Sorte samt Pack nur, solange es zu ist", () => {
+    const input = scan();
+    game.recordScan("j", input, NOW);
+    game.editEntry("j", input.id, { ...edit, varietyId: "red" });
+    expect(first().mg).toBe(150);
+    expect(game.openPack("j", input.id).varietyId).toBe("red");
+    expect(() => game.editEntry("j", input.id, edit)).toThrow("steht jetzt fest");
+    expect(() => game.editEntry("j", input.id, { ...edit, varietyId: null, custom: { name: "X", mg: 1 } })).toThrow();
+    game.editEntry("j", input.id, { ...edit, varietyId: "red", ml: 330 });
+    expect(first().ml).toBe(330);
+  });
+  it("Einträge ohne Pack dürfen jede Sorte bekommen", () => {
+    const input = scan({ varietyId: null, custom: { name: "Neu", mg: 100 } });
+    game.recordScan("j", input, NOW);
+    game.editEntry("j", input.id, { ...edit, varietyId: null, custom: { name: "Anders", mg: 120 } });
+    expect(first()).toMatchObject({ customName: "Anders", mg: 120, pack: false });
+    game.editEntry("j", input.id, edit);
+    expect(first()).toMatchObject({ varietyId: "white", customName: null, mg: 160 });
+    expect(game.state("j", NOW).packs).toEqual([]);
+  });
+  it("fremde, gelöschte und unsinnige Angaben gehen nicht", () => {
+    const input = scan();
+    game.recordScan("j", input, NOW);
+    expect(() => game.editEntry("m", input.id, edit)).toThrow();
+    expect(() => game.editEntry("j", input.id, { ...edit, ml: 0 })).toThrow();
+    expect(() => game.editEntry("j", input.id, { ...edit, varietyId: "gibtsnicht" })).toThrow();
+    game.deleteEntry("j", input.id);
+    expect(() => game.editEntry("j", input.id, edit)).toThrow();
+  });
+});

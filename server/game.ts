@@ -5,7 +5,7 @@ import {
   caffeineFor, dayKey, fuseResult, nextCommonsInRow, pickRarity, type Rarity,
 } from "../shared/rules.ts";
 import { AVATAR_IDS, NAME_RULE, cleanName, isValidName, type AvatarId } from "../shared/profile.ts";
-import type { Card, Entry, FuseInput, Pack, ScanInput, State, Variety } from "../shared/types.ts";
+import type { Card, Entry, EntryEdit, FuseInput, Pack, ScanInput, State, Variety } from "../shared/types.ts";
 
 /** Fehler, den die App dem Nutzer zeigen darf. */
 export class GameError extends Error {
@@ -70,6 +70,7 @@ export class Game {
           drunk: row.drunk === 1,
           at: row.at as number,
           day: row.day as string,
+          pack: row.got_pack === 1,
         }),
       ),
       packs: all(
@@ -135,16 +136,8 @@ export class Game {
         return { pack: known.got_pack === 1 };
       }
 
-      const variety = input.varietyId === null ? null : this.variety(input.varietyId);
-      const customName = variety ? null : (input.custom?.name ?? "").trim();
-      if (customName !== null && (customName === "" || customName.length > 60)) {
-        throw new GameError(400, "Bitte einen Namen mit höchstens 60 Zeichen angeben.");
-      }
-      checkNumber(input.ml, 1, 3000, "Die Füllmenge");
+      const { variety, customName, mg } = this.checkCan(input);
       if (!Number.isFinite(input.scannedAt)) throw new GameError(400, "Der Zeitpunkt fehlt.");
-
-      const mg = variety ? caffeineFor(variety.mg100, input.ml) : input.custom!.mg;
-      checkNumber(mg, 0, 1000, "Das Koffein");
 
       const at = Math.min(Math.round(input.scannedAt), now); // falsch gehende Handyuhr
       const day = dayKey(at);
@@ -250,12 +243,45 @@ export class Game {
     });
   }
 
+  /** Korrigiert einen Eintrag. Nach dem Öffnen des Packs steht die Sorte fest. */
+  editEntry(user: string, id: string, input: EntryEdit): void {
+    this.transaction(() => {
+      const entry = this.get("SELECT * FROM entries WHERE id = ? AND user_id = ? AND deleted = 0", id, user);
+      if (!entry) throw new GameError(404, "Diesen Eintrag gibt es nicht mehr.");
+      const { variety, customName, mg } = this.checkCan(input);
+      if (entry.got_pack && variety?.id !== entry.variety_id) {
+        const pack = this.get("SELECT opened FROM packs WHERE id = ?", id);
+        if (!variety || !pack || pack.opened) throw new GameError(409, "Das Pack ist schon offen. Die Sorte steht jetzt fest.");
+        this.run("UPDATE packs SET variety_id = ? WHERE id = ?", variety.id, id);
+        this.run("UPDATE barcode_votes SET variety_id = ? WHERE scan_id = ? AND user_id = ?", variety.id, id, user);
+      }
+      this.run(
+        "UPDATE entries SET variety_id = ?, custom_name = ?, ml = ?, mg = ?, drunk = ? WHERE id = ?",
+        variety?.id ?? null, customName, input.ml, mg, input.drunk ? 1 : 0, id,
+      );
+    });
+  }
+
   /** Das Koffein verschwindet. Karte oder Pack bleiben, das Tageslimit wird nicht zurückgegeben. */
   deleteEntry(user: string, id: string): void {
     this.run(
       "UPDATE entries SET deleted = 1, mg = 0, ml = 0, variety_id = NULL, custom_name = NULL WHERE id = ? AND user_id = ?",
       id, user,
     );
+  }
+
+  /** Prüft Sorte oder eigenen Namen, Füllmenge und Koffein. Bekannte Sorten rechnet der Server selbst aus. */
+  private checkCan(input: Pick<ScanInput, "varietyId" | "custom" | "ml">): { variety: Variety | null; customName: string | null; mg: number } {
+    const variety = input.varietyId === null ? null : this.variety(input.varietyId);
+    const customName = variety ? null : (input.custom?.name ?? "").trim();
+    if (customName !== null && (customName === "" || customName.length > 60)) {
+      throw new GameError(400, "Bitte einen Namen mit höchstens 60 Zeichen angeben.");
+    }
+    checkNumber(input.ml, 1, 3000, "Die Füllmenge");
+
+    const mg = variety ? caffeineFor(variety.mg100, input.ml) : input.custom!.mg;
+    checkNumber(mg, 0, 1000, "Das Koffein");
+    return { variety, customName, mg };
   }
 
   /** Merkt sich, welche Sorte zu einem Barcode gehört. Eine neue Wahl ersetzt die eigene alte. */

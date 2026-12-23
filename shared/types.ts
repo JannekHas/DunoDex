@@ -20,6 +20,14 @@ export interface Entry {
   drunk: boolean;
   at: number;
   day: string;
+  /** Für diese Dose gab es ein Pack. Ist es offen, steht die Sorte fest. */
+  pack: boolean;
+}
+export interface EntryEdit {
+  varietyId: string | null;
+  custom: { name: string; mg: number } | null;
+  ml: number;
+  drunk: boolean;
 }
 export interface Pack {
   id: string;

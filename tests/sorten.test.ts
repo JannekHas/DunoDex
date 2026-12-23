@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { caffeineFor } from "../shared/rules";
 import type { Card, Variety } from "../shared/types";
 import { CAN_DESIGNS, MOTIFS, canSvg } from "../src/cans";
-import { albumEntries, closest, ownedOf } from "../src/varieties";
+import { albumEntries, closest, ownedOf, searchAlbum } from "../src/varieties";
 
 type Discovered = Parameters<typeof ownedOf>[0]["discovered"];
 
@@ -69,6 +69,19 @@ test("am weitesten: ohne fertige und ohne unentdeckte Sorten", () => {
   const near = (amount: number) => closest(albumEntries(list, ownedOf({ discovered, cards: [] })), amount).map((e) => e.variety.id);
   expect(near(5)).toEqual(["ultra-white", "monarch", "original"]);
   expect(near(1)).toEqual(["ultra-white"]);
+});
+
+test("Album durchsuchen und filtern", () => {
+  const discovered = { original: ["gewoehnlich"], "ultra-white": ["gewoehnlich", "ungewoehnlich", "selten", "episch"] } as Discovered;
+  const entries = albumEntries(list, ownedOf({ discovered, cards: [] }));
+  const names = (...args: [string, Parameters<typeof searchAlbum>[2]]) => searchAlbum(entries, ...args).map((e) => e.variety.id);
+  expect(names("", "all")).toHaveLength(entries.length);
+  expect(names(" WHITE ultra ", "all")).toEqual(["ultra-white"]);
+  expect(names("", "found").sort()).toEqual(["original", "ultra-white"]);
+  expect(names("", "missing")).toHaveLength(entries.length - 2);
+  expect(names("", "nearly")).toEqual(["ultra-white"]);
+  expect(names("ultra", "missing")).not.toContain("ultra-white");
+  expect(names("gibtsnicht", "all")).toEqual([]);
 });
 
 test("jede Sorte hat eine gezeichnete Dose", () => {

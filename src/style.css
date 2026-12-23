@@ -85,6 +85,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .sheet p { white-space: pre-line; }
 .sheet > .row { margin-top: 20px; }
 .fields { display: grid; gap: 14px; }
+.fields h2 { outline: none; }
 .field { display: grid; gap: 5px; font-size: 14px; font-weight: 500; }
 .field :is(input, select) {
   font: inherit; font-size: 17px; font-weight: 400; min-height: 50px; padding: 0 14px; width: 100%;
@@ -134,7 +135,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 .last-card dd { margin: 0 0 8px; font-weight: 550; }
 .packs-left { text-align: center; color: var(--soft); font-size: 15px; padding: 20px 20px 0; }
 p.glass { margin: 0 20px; }
-.progress { margin: 20px 20px 0; display: grid; gap: 14px; }
+/* Der ganze Kasten führt zum Album, nur die Sorten darin haben eigene Ziele. */
+.progress > a:first-child::after { content: ""; position: absolute; inset: 0; border-radius: 24px; }
+.near { position: relative; z-index: 1; }
+.progress { position: relative; margin: 20px 20px 0; display: grid; gap: 14px; }
 .progress a { text-decoration: none; }
 .progress > a:first-child { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 10px; }
 .progress :is(span, p) { color: var(--soft); font-size: 14px; }
@@ -207,6 +211,7 @@ p.glass { margin: 0 20px; }
 .drawn { font-size: 24px; font-weight: 600; }
 
 /* ---------- Album ---------- */
+.album-tools { display: grid; gap: 12px; padding: 0 20px 15px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 44px 12px; padding: 32px 20px 0; }
 .tiles li { display: grid; }
 .tile {
@@ -272,11 +277,17 @@ p.glass { margin: 0 20px; }
 .card-counts b { height: 6px; border-radius: 6px; background: rgb(255 255 255 / 0.09); }
 .card-counts i { display: block; height: 100%; border-radius: 6px; }
 .card-counts strong { min-width: 2ch; text-align: right; }
+.more { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.more span { margin-left: auto; color: var(--soft); font-size: 14px; }
+.entry-days { padding: 0 20px; display: grid; gap: 14px; }
+.entry-days h2 { margin-bottom: 4px; }
+.entry-days .empty { margin: 0; }
+.neon-button { flex: none; width: 44px; height: 44px; min-height: 0; padding: 6px; background: none; }
+.neon-button svg { display: block; width: 100%; height: 100%; }
 .entries li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .entries li:last-child { border: 0; padding-bottom: 0; }
-.entries li > div { display: grid; min-width: 0; }
+.entries li > div { flex: 1; display: grid; min-width: 0; }
 .entries span { font-size: 13px; color: var(--soft); }
-.entries .quiet { padding: 0 4px; font-size: 14px; }
 
 .prose { padding: 0 20px; display: grid; gap: 14px; max-width: 65ch; }
 .prose h2:not(:first-child) { margin-top: 12px; }
@@ -302,6 +313,10 @@ address { font-style: normal; font-weight: 600; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
 }
 .hint { font-weight: 600; }
+/* Feste Höhe, damit das Kamerabild nicht springt, wenn der Knopf dazukommt. */
+.scan-panel { height: 152px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; }
+/* Große Tippfläche, aber gleicher Abstand über und unter dem mittleren Knopf. */
+.scan-panel .quiet { min-height: 44px; margin-block: -12px; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .check input { width: 22px; height: 22px; accent-color: var(--hi); }
 .shutter {

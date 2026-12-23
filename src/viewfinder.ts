@@ -1,9 +1,13 @@
 /** Kamerafläche mit zwei Aufgaben: Barcode suchen und Dose in der Schablone fotografieren. */
 import { CameraError, closeCamera, hasTorch, openCamera, setTorch } from "./camera";
 import { button, el, svg } from "./dom";
+import { typeBarcode } from "./form";
 import { prepareScanner, scanUntilFound } from "./scanner";
 import { CAN, CAN_PATH, canRect, cutOut } from "./template";
 import { t } from "./texts";
+
+/** So lange versucht es die Kamera allein, dann erscheint „Barcode eintippen“. */
+const TYPING_AFTER_MS = 3000;
 
 const TORCH =
   '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 3h10v4l-2.5 3.5V20a1 1 0 01-1 1h-3a1 1 0 01-1-1v-9.5L7 7zM7 7h10M12 13v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -93,22 +97,48 @@ export class Viewfinder {
     }
   }
 
-  /** Liefert den erkannten Barcode oder null, wenn die Kamera geschlossen wurde. */
+  /** Liefert den Barcode oder null, wenn die Kamera geschlossen wurde. Klappt es nicht gleich, darf man ihn eintippen. */
   async scan(): Promise<string | null> {
-    this.overlay.replaceChildren(el("div", "scan-frame"));
+    let offered = false;
     for (;;) {
-      this.setPanel(el("p", "hint", t.scanHint), el("p", "tip", t.scanTip), this.cancelButton());
+      this.overlay.replaceChildren(el("div", "scan-frame"));
+      const typing = new AbortController();
+      const stop = () => typing.abort();
+      this.closing.signal.addEventListener("abort", stop, { once: true });
+      const show = () =>
+        this.setPanel(
+          el(
+            "div",
+            "scan-panel",
+            el("p", "hint", t.scanHint),
+            offered ? button(t.typeBarcode, "secondary", stop) : el("p", "tip", t.scanTip),
+            this.cancelButton(),
+          ),
+        );
+      show();
+      const timer = setTimeout(() => {
+        offered = true;
+        show();
+      }, TYPING_AFTER_MS);
       try {
         await prepareScanner();
-        const code = await scanUntilFound(this.video, this.closing.signal);
+        const code = await scanUntilFound(this.video, typing.signal);
+        if (this.closed) return null;
         if (code) {
           navigator.vibrate?.(60);
           this.overlay.replaceChildren(el("div", "scan-frame found"));
+          return code;
         }
-        return code;
+        const typed = await typeBarcode();
+        if (this.closed) return null;
+        if (typed) return typed;
       } catch {
+        clearTimeout(timer);
         if (this.closed) return null;
         await this.offerRetry(t.errors.scanner);
+      } finally {
+        clearTimeout(timer);
+        this.closing.signal.removeEventListener("abort", stop);
       }
     }
   }

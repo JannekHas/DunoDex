@@ -1,7 +1,7 @@
 import { CAFFEINE_HINT_MG } from "../../shared/rules";
-import { type Period, caffeineBars, periodStart, summarize } from "../../shared/stats";
-import { type View, deleteEntry, submitScan } from "../data";
-import { ask, button, el, toast } from "../dom";
+import { type Period, caffeineBars, summarize } from "../../shared/stats";
+import { type View, submitScan } from "../data";
+import { button, el, link, svg, toast } from "../dom";
 import { chooseCan } from "../form";
 import { mainHead } from "../head";
 import { t } from "../texts";
@@ -9,8 +9,9 @@ import { rarityCounts } from "./album";
 import { messageFor } from "./scan";
 
 let period: Period = "woche";
-/** So viele Einträge stehen da, bis man alle sehen will. */
-const SHORT = 4;
+
+const CHEVRON =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 export function statsScreen(root: HTMLElement, data: View): void {
   const nameOf = (key: string) => data.varieties.find((v) => v.id === key)?.name ?? key;
@@ -18,7 +19,6 @@ export function statsScreen(root: HTMLElement, data: View): void {
   const result = el("div", "stats");
   /** Alles, was vom Zeitraum abhängt, liegt mit dem Schalter in einer Box. */
   const box = el("section", "glass period");
-  let all = false;
   root.append(mainHead(t.tabs.stats), result);
   draw();
 
@@ -27,7 +27,6 @@ export function statsScreen(root: HTMLElement, data: View): void {
       ...(Object.keys(t.periods) as Period[]).map((key) => {
         const node = button(t.periods[key], "", () => {
           period = key;
-          all = false;
           draw();
         });
         node.setAttribute("aria-pressed", String(key === period));
@@ -35,34 +34,6 @@ export function statsScreen(root: HTMLElement, data: View): void {
       }),
     );
     const sum = summarize(data.entries, period, data.today);
-    const start = periodStart(period, data.today);
-    const entries = data.entries.filter((entry) => entry.day >= start && entry.day <= data.today);
-    const list = el("ul", "entries");
-    for (const entry of all ? entries : entries.slice(0, SHORT)) {
-      const time = new Date(entry.at).toLocaleString("de-DE", {
-        weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin",
-      });
-      const label = nameOf(entry.varietyId ?? entry.customName ?? "");
-      const remove = button(t.delete, "quiet", () => void removeEntry(entry.id));
-      remove.ariaLabel = `${t.delete}: ${label}, ${time}`;
-      list.append(
-        el(
-          "li",
-          "",
-          el(
-            "div",
-            "",
-            el("strong", "", label),
-            el("span", "", `${time}, ${entry.ml} ml, ${entry.drunk ? `${entry.mg} mg` : t.notDrunkShort}`),
-          ),
-          remove,
-        ),
-      );
-    }
-    const more = entries.length > SHORT && !all && button(t.allEntries(entries.length), "quiet", () => {
-      all = true;
-      draw();
-    });
     box.replaceChildren(
       switcher,
       el(
@@ -71,15 +42,14 @@ export function statsScreen(root: HTMLElement, data: View): void {
         el("p", "", el("strong", "", String(sum.cans)), ` ${t.cans(sum.cans)}`),
         el("p", "", el("strong", "", sum.mg.toLocaleString("de-DE")), " mg Koffein"),
       ),
-      ...(sum.cans ? caffeine(sum) : []),
-      ...(entries.length ? [el("h2", "", t.entries), list] : [el("p", "", t.noEntries)]),
-      more || "",
+      ...(sum.cans ? caffeine(sum) : [el("p", "", t.noEntries)]),
     );
     result.replaceChildren(
       summarize(data.entries, "tag", data.today).mg >= CAFFEINE_HINT_MG ? el("p", "glass tip", t.caffeineHint) : "",
       box,
-      button(t.backfill, "secondary wide", () => void backfill()),
+      link("#/stats/entries", "glass more", el("h2", "", t.entries), el("span", "", t.entryCount(data.entries.length)), svg(CHEVRON)),
       rarityCounts(t.yourCards, data.cards.map((card) => ({ rarity: card.rarity, count: 1 }))),
+      button(t.backfill, "secondary wide", () => void backfill()),
     );
   }
 
@@ -98,12 +68,6 @@ export function statsScreen(root: HTMLElement, data: View): void {
       chart.append(item);
     }
     return [el("h2", "", period === "jahr" ? t.perMonthTitle : t.perDayTitle), chart, ...texts];
-  }
-
-  async function removeEntry(id: string): Promise<void> {
-    if (data.waitingForServer.has(id)) return toast(t.entryWaiting);
-    if (!(await ask(t.deleteAsk, t.delete, t.cancel))) return;
-    await deleteEntry(id).catch((error: unknown) => toast(messageFor(error)));
   }
 
   async function backfill(): Promise<void> {

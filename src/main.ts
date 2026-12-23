@@ -12,6 +12,7 @@ import { currentPath, go } from "./router";
 import { prepareScanner } from "./scanner";
 import { loginScreen, profileScreen } from "./screens/account";
 import { albumScreen, cardScreen, rarityScreen, varietyScreen } from "./screens/album";
+import { entriesScreen } from "./screens/entries";
 import { addFriendScreen, friendScreen, friendsScreen, inviteScreen, pendingInvite, rememberInvite } from "./screens/friends";
 import { homeScreen } from "./screens/home";
 import { packScreen } from "./screens/pack";
@@ -107,6 +108,7 @@ function render(): void {
     else if (name === "friends" && a) friendScreen(screen, data, a, b);
     else if (name === "friends") friendsScreen(screen, data);
     else if (name === "einladung") inviteScreen(screen, a);
+    else if (name === "stats" && a === "entries") entriesScreen(screen, data);
     else if (name === "stats") statsScreen(screen, data);
     else if (name === "settings") settingsScreen(screen, data);
     else homeScreen(screen, data);

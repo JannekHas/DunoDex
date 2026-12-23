@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { FuseInput, ScanInput } from "../shared/types.ts";
+import type { EntryEdit, FuseInput, ScanInput } from "../shared/types.ts";
 import type { Friends } from "./friends.ts";
 import { type Game, GameError } from "./game.ts";
 
@@ -37,6 +37,9 @@ export function createApi(game: Game, friends: Friends, currentUser: (req: Incom
           return send(200, {});
         case "DELETE account":
           game.deleteAccount(user);
+          return send(200, {});
+        case "POST entries/:id":
+          game.editEntry(user, id!, await readJson<EntryEdit>(req));
           return send(200, {});
         case "DELETE entries/:id":
           game.deleteEntry(user, id!);

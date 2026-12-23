@@ -8,7 +8,7 @@ import { mainHead } from "../head";
 import { go } from "../router";
 import { t } from "../texts";
 import { cardElement, tiltCard } from "../tilt";
-import { type AlbumEntry, albumEntries, ownedOf } from "../varieties";
+import { type AlbumEntry, type AlbumFilter, albumEntries, ownedOf, searchAlbum } from "../varieties";
 import { messageFor } from "./scan";
 
 export const head = (title: string, back: string, info: string) => {
@@ -64,11 +64,62 @@ export function rarityCounts(title: string, cards: Pick<Owned, "rarity" | "count
 export const albumTiles = (entries: AlbumEntry[], base: string): HTMLElement =>
   el("ul", "tiles", ...entries.map((entry) => tile(entry, base)));
 
+const SEARCH =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+/** Suche im Album. Sie bleibt offen, wenn man eine Sorte ansieht und zurückkommt. */
+const search = { open: false, text: "", filter: "all" as AlbumFilter };
+
 /** Ebene 1: alle Sorten als Kacheln. */
 export function albumScreen(root: HTMLElement, data: View): void {
   const entries = albumEntries(data.varieties, ownedOf(data));
   const discovered = entries.filter((entry) => entry.rarities.length).length;
-  root.append(mainHead(t.tabs.album, t.albumProgress(discovered, entries.length)), albumTiles(entries, "#/album"));
+  const tools = el("div", "album-tools");
+  const result = el("div");
+  const toggle = button("", "head-button", () => {
+    Object.assign(search, { open: !search.open, text: "", filter: "all" });
+    draw();
+    if (search.open) tools.querySelector("input")!.focus();
+  });
+  toggle.append(svg(SEARCH));
+  toggle.ariaLabel = t.searchAlbum;
+  root.append(mainHead(t.tabs.album, t.albumProgress(discovered, entries.length), "", toggle), tools, result);
+  draw();
+
+  function draw(): void {
+    toggle.ariaExpanded = String(search.open);
+    tools.hidden = !search.open;
+    tools.replaceChildren();
+    if (search.open) {
+      const input = el("input");
+      input.type = "search";
+      input.value = search.text;
+      input.placeholder = t.searchHint;
+      input.ariaLabel = t.searchAlbum;
+      input.autocomplete = "off";
+      input.addEventListener("input", () => {
+        search.text = input.value;
+        list();
+      });
+      const filters = el("div", "switch");
+      for (const key of Object.keys(t.filters) as AlbumFilter[]) {
+        const choice = button(t.filters[key], "", () => {
+          search.filter = key;
+          for (const other of filters.children) other.ariaPressed = String(other === choice);
+          list();
+        });
+        choice.ariaPressed = String(key === search.filter);
+        filters.append(choice);
+      }
+      tools.append(el("label", "field", input), filters);
+    }
+    list();
+  }
+
+  function list(): void {
+    const found = searchAlbum(entries, search.text, search.filter);
+    result.replaceChildren(found.length ? albumTiles(found, "#/album") : el("p", "empty", t.searchEmpty));
+  }
 }
 
 /** Kopf und die fünf Raritäten einer Sorte. Mit linkBase führen die entdeckten zu den Karten. */

@@ -39,6 +39,22 @@ export const closest = (entries: AlbumEntry[], amount: number): AlbumEntry[] =>
     .sort((a, b) => b.rarities.length - a.rarities.length)
     .slice(0, amount);
 
+export type AlbumFilter = "all" | "found" | "missing" | "nearly";
+const FILTERS: Record<AlbumFilter, (found: number) => boolean> = {
+  all: () => true,
+  found: (n) => n > 0,
+  missing: (n) => n === 0,
+  nearly: (n) => n === RARITIES.length - 1,
+};
+/** Jedes getippte Wort muss im Namen vorkommen, die Reihenfolge ist egal. */
+export function searchAlbum(entries: AlbumEntry[], text: string, filter: AlbumFilter): AlbumEntry[] {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  return entries.filter(({ variety, rarities }) => {
+    const name = variety.name.toLowerCase();
+    return FILTERS[filter](rarities.length) && words.every((word) => name.includes(word));
+  });
+}
+
 export function findBarcode(varieties: Variety[], code: string) {
   for (const variety of varieties) {
     const match = variety.barcodes.find((barcode) => barcode.code === code);

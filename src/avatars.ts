@@ -34,7 +34,16 @@ const SIGNS = {
 const line = (path: string, color: string, width: number, opacity = 1) =>
   `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}"/>`;
 
-export const avatarSvg = (id: AvatarId): string =>
+/** Kleine Zeichen im selben Stil für Knöpfe. */
+const TOOLS = {
+  stift: [[TEAL, "M52 148L60 116L128 48Q134 42 140 48L152 60Q158 66 152 72L84 140ZM114 62L138 86"]],
+  tonne: [[PINK, "M50 68H150M82 68V54Q82 48 88 48H112Q118 48 118 54V68M62 68L70 146Q71 154 79 154H121Q129 154 130 146L138 68M88 90V130M112 90V130"]],
+} as const satisfies Record<string, readonly (readonly [Color, string])[]>;
+
+const neon = (sign: readonly (readonly [Color, string])[]): string =>
   `<svg viewBox="24 24 152 152" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round">` +
-  SIGNS[id].map(([[glow, core], path]) => line(path, glow, 18, 0.2) + line(path, glow, 11) + line(path, core, 5)).join("") +
+  sign.map(([[glow, core], path]) => line(path, glow, 18, 0.2) + line(path, glow, 11) + line(path, core, 5)).join("") +
   "</g></svg>";
+
+export const avatarSvg = (id: AvatarId): string => neon(SIGNS[id]);
+export const neonSvg = (name: keyof typeof TOOLS): string => neon(TOOLS[name]);

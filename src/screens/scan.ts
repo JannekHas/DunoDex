@@ -54,7 +54,7 @@ export function scanScreen(root: HTMLElement): () => void {
     const match = findBarcode(varieties, barcode);
     return new Promise((resolve) => {
       let choice: CanChoice | null = match
-        ? { varietyId: match.variety.id, custom: null, ml: match.ml, day: "" }
+        ? { varietyId: match.variety.id, custom: null, ml: match.ml, day: "", drunk: true }
         : null;
       const drunkBox = el("input");
       drunkBox.type = "checkbox";

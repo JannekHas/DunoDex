@@ -1,7 +1,7 @@
 /** Verbindung zum Server. Scans warten auf dem Gerät, bis der Server sie bestätigt hat. */
 import { PACKS_PER_DAY, dayKey } from "../shared/rules";
 import type { AvatarId } from "../shared/profile";
-import type { Card, Circle, Entry, FriendAlbum, Invite, ScanInput, State } from "../shared/types";
+import type { Card, Circle, Entry, EntryEdit, FriendAlbum, Invite, ScanInput, State } from "../shared/types";
 import * as idb from "./idb";
 import { forgetDrive, trashFolder } from "./drive";
 import { copyPhoto, removeAllPhotos, removePhotos, setPhotoOwner, syncPhotos } from "./photos";
@@ -202,6 +202,11 @@ export async function fuse(id: string, cardIds: string[], photoFrom: string): Pr
   return card;
 }
 
+export async function editEntry(id: string, edit: EntryEdit): Promise<void> {
+  await request("POST", `entries/${id}`, edit);
+  await refresh();
+}
+
 export async function deleteEntry(id: string): Promise<void> {
   await request("DELETE", `entries/${id}`);
   await refresh();
@@ -288,7 +293,7 @@ export function view(): View | null {
   if (!state) return null;
   const { varieties } = state;
   const own = ownQueue();
-  const entries: Entry[] = own.map(({ input }) => ({
+  const entries: Entry[] = own.map(({ input, expectsPack }) => ({
     id: input.id,
     varietyId: input.varietyId,
     customName: input.custom?.name ?? null,
@@ -297,6 +302,7 @@ export function view(): View | null {
     drunk: input.drunk,
     at: input.scannedAt,
     day: dayKey(input.scannedAt),
+    pack: expectsPack,
   }));
   const packs = own
     .filter((item) => item.expectsPack)

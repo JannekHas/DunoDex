@@ -47,8 +47,8 @@ export function homeScreen(root: HTMLElement, data: View): void {
   }
   root.append(
     last ? lastCard(data, last) : el("p", "glass empty", t.noCards),
-    el("p", "packs-left", t.packsLeft(packsLeft())),
     last ? albumProgress(data) : "",
+    el("p", "packs-left", t.packsLeft(packsLeft())),
   );
 }
 
