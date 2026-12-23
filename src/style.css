@@ -311,3 +311,23 @@ address { font-style: normal; font-weight: 600; }
 .me strong { font-size: 23px; overflow-wrap: anywhere; }
 .drive { display: grid; gap: 10px; justify-items: start; }
 .hint-box { margin: 0 20px 16px; display: grid; gap: 12px; font-size: 15px; }
+
+/* ---------- Canvas statt Browserfarben, siehe faithful.ts ---------- */
+:where(.faithful [data-painted]:not(dialog, svg)) { position: relative; }
+.faithful [data-painted]:not(svg) { isolation: isolate; }
+.faithful [data-painted]:not(svg, .shine), .faithful [data-painted]::before, .faithful [data-painted]::after {
+  background: none !important; box-shadow: none !important; border-color: transparent !important; outline-color: transparent !important;
+}
+.faithful svg[data-painted] > :not(foreignObject) { display: none; }
+.paint { position: absolute; z-index: -1; pointer-events: none; }
+.faithful, .faithful body { overflow: clip; }
+.faithful #app { overflow-x: hidden; }
+.faithful .sheet { overflow-x: hidden; }
+.faithful .shine { background: none !important; overflow: hidden; }
+.shine canvas { position: absolute; }
+.shine-bands { width: 220%; height: 220%; left: calc(var(--mx, 50%) * -1.2); top: calc(var(--my, 50%) * -1.2); }
+.shine-spot { width: 300%; height: 300%; left: calc(var(--mx, 50%) - 150%); top: calc(var(--my, 50%) - 150%); }
+/* Dunkle Schrift auf hellem Grund macht der Browser hell, darum hier andersherum. */
+.faithful .offline { background: #4d3a12; color: #ffe3ab; }
+.faithful .google { background: #3b3358; color: #fff; }
+.faithful .unknown svg { filter: none; }

@@ -7,6 +7,7 @@ import { isSignedOut, refresh, start, view } from "./data";
 import { button, el, link, svg, toast } from "./dom";
 import { installWay, keepOffline, watchInstall } from "./install";
 import { photoRevision } from "./photos";
+import { keepColors } from "./recolor";
 import { currentPath, go } from "./router";
 import { prepareScanner } from "./scanner";
 import { loginScreen, profileScreen } from "./screens/account";
@@ -102,6 +103,7 @@ function update(): void {
   if (dataKey && !busy && keyOf(view()) !== dataKey) render();
 }
 watchInstall(update);
+keepColors(() => busy);
 void start(
   () => (dataKey ? update() : render()),
   (count) => toast(t.packsDenied(count)),
