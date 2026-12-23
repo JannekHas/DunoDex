@@ -1,9 +1,8 @@
 /**
- * Die Avatare zur Auswahl im Profil: Neonschilder ohne Hintergrund, 200 x 200.
+ * Die Avatare zur Auswahl im Profil: Neonschilder ohne Hintergrund, gezeichnet auf 200 x 200.
  * Die Kennungen stehen in shared/profile.ts, die Namen in texts.ts.
  */
 import type { AvatarId } from "../shared/profile";
-import { tube } from "./card";
 
 type Color = readonly [glow: string, core: string];
 const PINK: Color = ["#ff2f8e", "#ffd3e6"];
@@ -28,7 +27,14 @@ const SIGNS = {
   kaktus: [[TEAL, "M88 136V66A12 12 0 0 1 112 66V136M88 114H74Q60 114 60 100V84M112 104H126Q140 104 140 90V74"], [PINK, "M68 136H132L125 166H75Z"], [AMBER, "M100 42V32M88 45L81 37M112 45L119 37"]],
 } as const satisfies Record<AvatarId, readonly (readonly [Color, string])[]>;
 
+/**
+ * Klare Linie mit farbigem Rand und nur einem schmalen Schein. Die weichere Röhre der
+ * Karten wirkt in dieser Größe verschwommen.
+ */
+const line = (path: string, color: string, width: number, opacity = 1) =>
+  `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" stroke-opacity="${opacity}"/>`;
+
 export const avatarSvg = (id: AvatarId): string =>
-  `<svg viewBox="0 0 200 200" aria-hidden="true"><g stroke-linecap="round">` +
-  SIGNS[id].map(([[glow, core], path]) => tube(path, glow, core, 6)).join("") +
+  `<svg viewBox="24 24 152 152" aria-hidden="true"><g stroke-linecap="round" stroke-linejoin="round">` +
+  SIGNS[id].map(([[glow, core], path]) => line(path, glow, 18, 0.2) + line(path, glow, 11) + line(path, core, 5)).join("") +
   "</g></svg>";
