@@ -38,10 +38,6 @@ export const t = {
   packOffline: "wartet auf Verbindung",
   noCards: "Noch keine Karte. Scanne deine erste Dose und öffne ein Pack.",
 
-  yourAlbum: "Dein Album",
-  nearlyDone: "Am weitesten bist du bei",
-  onlyMissing: (rarity: string) => `Es fehlt nur noch ${rarity}`,
-
   // Scan
   torch: "Taschenlampe",
   typeBarcode: "Barcode eintippen",
@@ -105,6 +101,8 @@ export const t = {
   firstOwner: (name: string) => `First Owner: ${name || "gelöschtes Konto"}`,
   noCardsHere: "Von dieser Rarität hast du gerade keine Karte.",
   replacePhoto: "Foto ersetzen",
+  shareCard: "Teilen",
+  cardSaved: "Bild gespeichert",
   photoSaved: "Foto ersetzt",
 
   // Vitrine

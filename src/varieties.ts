@@ -32,13 +32,6 @@ export function albumEntries(varieties: Variety[], owned: Owned[]): AlbumEntry[]
     .sort((a, b) => b.cards - a.cards || b.rarities.length - a.rarities.length);
 }
 
-/** Angefangene Sorten, denen am wenigsten fehlt. */
-export const closest = (entries: AlbumEntry[], amount: number): AlbumEntry[] =>
-  entries
-    .filter(({ rarities }) => rarities.length > 0 && rarities.length < RARITIES.length)
-    .sort((a, b) => b.rarities.length - a.rarities.length)
-    .slice(0, amount);
-
 /** Teilt die Sorten zweier Alben auf. "missing" fehlt mir, "mine" habe nur ich. */
 export function compareAlbums(own: AlbumEntry[], other: AlbumEntry[]): Record<"missing" | "both" | "mine", AlbumEntry[]> {
   const found = (entries: AlbumEntry[]) => entries.filter((entry) => entry.rarities.length > 0);

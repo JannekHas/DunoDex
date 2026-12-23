@@ -135,19 +135,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 .last-card dd { margin: 0 0 8px; font-weight: 550; }
 .packs-left { text-align: center; color: var(--soft); font-size: 15px; padding: 20px 20px 0; }
 p.glass { margin: 0 20px; }
-/* Der ganze Kasten führt zum Album, nur die Sorten darin haben eigene Ziele. */
-.progress > a:first-child::after { content: ""; position: absolute; inset: 0; border-radius: 24px; }
-.near { position: relative; z-index: 1; }
-.progress { position: relative; margin: 20px 20px 0; display: grid; gap: 14px; }
-.progress a { text-decoration: none; }
-.progress > a:first-child { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 10px; }
-.progress :is(span, p) { color: var(--soft); font-size: 14px; }
-.progress b { grid-column: 1 / -1; height: 8px; border-radius: 8px; background: rgb(255 255 255 / 0.12); }
-.progress b i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--lo), var(--hi)); }
-.near { display: flex; align-items: center; gap: 16px; }
-.near > div:last-child { flex: 1; min-width: 0; display: grid; }
-.near .tile-can { flex: none; height: 62px; }
-.near .tile-can svg { height: 62px; transform: rotate(7deg); }
 
 /* ---------- Karten ---------- */
 .card { position: relative; aspect-ratio: 630 / 880; }
@@ -248,6 +235,7 @@ p.glass { margin: 0 20px; }
 .pick[aria-pressed="true"] { outline: 4px solid var(--hi); outline-offset: 3px; box-shadow: 0 0 24px 4px var(--glow); }
 .sticky { position: sticky; z-index: 1; bottom: 0; padding: 10px; border-radius: 24px; background: #2d2742; box-shadow: var(--glass-edge); }
 .single-card { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 8px 20px; }
+.single-card .row { max-width: 380px; }
 .single-card .tilt-space { width: min(82vw, 380px, 46dvh); }
 
 /* ---------- Statistik ---------- */

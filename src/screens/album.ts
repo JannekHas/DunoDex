@@ -6,6 +6,7 @@ import { type View, fuse } from "../data";
 import { ask, button, el, link, svg, toast } from "../dom";
 import { mainHead } from "../head";
 import { go } from "../router";
+import { shareCard } from "../share";
 import { t } from "../texts";
 import { cardElement, tiltCard } from "../tilt";
 import { type AlbumEntry, type AlbumFilter, albumEntries, ownedOf, searchAlbum } from "../varieties";
@@ -18,11 +19,11 @@ export const head = (title: string, back: string, info: string) => {
 };
 
 /** Dose, die schräg über den Rand ihrer Kachel hinausragt. */
-export const tileCan = (variety: Variety) =>
+const tileCan = (variety: Variety) =>
   el("div", "tile-can", svg(`<svg viewBox="-30 -30 720 1740" aria-hidden="true">${canSvg(variety.id, variety.color)}</svg>`));
 
 /** Fünf Striche: einer pro Rarität, farbig ab dem Fund. */
-export function rarityDashes(found: Rarity[]): HTMLElement {
+function rarityDashes(found: Rarity[]): HTMLElement {
   const dashes = el("span", "dashes");
   for (const rarity of RARITIES) {
     const dash = el("i", found.includes(rarity) ? "on" : "");
@@ -226,8 +227,17 @@ export function cardScreen(root: HTMLElement, data: View, cardId: string): void 
   const card = data.cards.find((c) => c.id === cardId);
   if (!card) return go("album");
   const variety = data.varieties.find((v) => v.id === card.varietyId);
+  const share = button(t.shareCard, "primary", async () => {
+    share.disabled = true;
+    try {
+      if (await shareCard(card, variety)) toast(t.cardSaved);
+    } catch (error) {
+      toast(messageFor(error));
+    }
+    share.disabled = false;
+  });
   root.append(
     head(variety?.name ?? "", `#/album/${card.varietyId}/${card.rarity}`, t.rarity[card.rarity]),
-    el("section", "single-card", tiltCard(card), link(`#/photo/${card.id}`, "button secondary", t.replacePhoto)),
+    el("section", "single-card", tiltCard(card), el("div", "row", link(`#/photo/${card.id}`, "button secondary", t.replacePhoto), share)),
   );
 }
