@@ -115,8 +115,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 20px 16px; }
 .top.with-back { justify-content: flex-start; gap: 4px; padding-left: 8px; }
 .top p { color: var(--soft); font-size: 15px; }
-.head-avatar { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 17px; background: var(--glass); box-shadow: var(--glass-edge); }
-.head-avatar svg { width: 36px; height: 36px; }
+.head-button { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 17px; background: var(--glass); box-shadow: var(--glass-edge); }
+.head-button svg { width: 36px; height: 36px; }
 
 /* ---------- Home ---------- */
 .waiting { padding: 0 20px 16px; }
@@ -330,7 +330,13 @@ address { font-style: normal; font-weight: 600; }
 .search button { flex: none; min-height: 50px; }
 .friend-album { display: grid; }
 .friend-album .face { margin: 0 6px 0 auto; }
-.friend-album > .quiet { justify-self: center; margin-top: 24px; }
+.friend { padding: 0 20px; display: grid; gap: 14px; }
+.friend > .quiet { justify-self: center; margin-top: 10px; }
+.friend-card { display: grid; grid-template-columns: 104px 1fr; gap: 18px 20px; align-items: center; }
+.friend-card > svg { width: 100%; height: auto; }
+.friend-card p { color: var(--soft); font-size: 15px; }
+.friend-card p strong { color: #fff; font-size: 20px; }
+.friend-card .wide { grid-column: 1 / -1; }
 
 /* ---------- Canvas statt Browserfarben, siehe faithful.ts ---------- */
 :where(.faithful [data-painted]:not(dialog, svg)) { position: relative; }

@@ -4,6 +4,7 @@ import { ask, button, el, link, svg, toast } from "../dom";
 import { install, installWay } from "../install";
 import { photosToUpload, syncPhotos } from "../photos";
 import { t } from "../texts";
+import { head } from "./album";
 import { messageFor } from "./scan";
 
 declare const __OPERATOR__: string[];
@@ -49,7 +50,7 @@ function installSection(): HTMLElement | null {
 
 export function settingsScreen(root: HTMLElement, data: View): void {
   root.append(
-    title(t.profile),
+    head(t.profile, "#/home", ""),
     el(
       "section",
       "prose",

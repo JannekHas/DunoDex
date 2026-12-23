@@ -2,14 +2,15 @@ import type { Card } from "../../shared/types";
 import { formatDate } from "../card";
 import { type View, packsLeft } from "../data";
 import { button, el, link, svg } from "../dom";
-import { mainHead } from "../head";
+import { avatarSvg } from "../avatars";
+import { headButton, mainHead } from "../head";
 import { install, installWay } from "../install";
 import { packSvg } from "../pack";
 import { t } from "../texts";
 import { tiltCard } from "../tilt";
 
 export function homeScreen(root: HTMLElement, data: View): void {
-  root.append(mainHead(data, t.appName, "", t.hello(data.userName)));
+  root.append(mainHead(t.appName, "", t.hello(data.userName), headButton("#/settings", t.profile, avatarSvg(data.avatar!))));
 
   if (data.packs.length) {
     const many = data.packs.length > 1;

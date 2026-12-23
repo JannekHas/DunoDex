@@ -1,11 +1,11 @@
-import { CAFFEINE_HINT_MG, RARITIES } from "../../shared/rules";
+import { CAFFEINE_HINT_MG } from "../../shared/rules";
 import { type Period, caffeineBars, periodStart, summarize } from "../../shared/stats";
-import { RARITY_COLOR } from "../card";
 import { type View, deleteEntry, submitScan } from "../data";
 import { ask, button, el, toast } from "../dom";
 import { chooseCan } from "../form";
 import { mainHead } from "../head";
 import { t } from "../texts";
+import { rarityCounts } from "./album";
 import { messageFor } from "./scan";
 
 let period: Period = "woche";
@@ -14,7 +14,7 @@ export function statsScreen(root: HTMLElement, data: View): void {
   const nameOf = (key: string) => data.varieties.find((v) => v.id === key)?.name ?? key;
   const switcher = el("div", "switch");
   const result = el("div", "stats");
-  root.append(mainHead(data, t.tabs.stats), switcher, result);
+  root.append(mainHead(t.tabs.stats), switcher, result);
   draw();
 
   function draw(): void {
@@ -62,7 +62,7 @@ export function statsScreen(root: HTMLElement, data: View): void {
       ),
       summarize(data.entries, "tag", data.today).mg >= CAFFEINE_HINT_MG ? el("p", "glass tip", t.caffeineHint) : "",
       sum.cans ? caffeine(sum) : "",
-      ownCards(),
+      rarityCounts(t.yourCards, data.cards.map((card) => ({ rarity: card.rarity, count: 1 }))),
       button(t.backfill, "secondary wide", () => void backfill()),
       entries.length ? el("section", "glass", el("h2", "", t.entries), list) : el("p", "empty", t.noEntries),
     );
@@ -83,20 +83,6 @@ export function statsScreen(root: HTMLElement, data: View): void {
       chart.append(item);
     }
     return el("section", "glass", el("h2", "", period === "jahr" ? t.perMonthTitle : t.perDayTitle), chart, ...texts);
-  }
-
-  /** Eigene Karten nach Rarität, unabhängig vom Zeitraum. */
-  function ownCards(): HTMLElement {
-    const counts = RARITIES.map((rarity) => data.cards.filter((card) => card.rarity === rarity).length);
-    const most = Math.max(...counts, 1);
-    const list = el("ul", "card-counts");
-    for (const [index, rarity] of RARITIES.entries()) {
-      const fill = el("i");
-      fill.style.width = `${(counts[index]! / most) * 100}%`;
-      fill.style.background = RARITY_COLOR[rarity];
-      list.append(el("li", "", el("span", "", t.rarity[rarity]), el("b", "", fill), el("strong", "", String(counts[index]))));
-    }
-    return el("section", "glass", el("h2", "", t.yourCards), list);
   }
 
   async function removeEntry(id: string): Promise<void> {

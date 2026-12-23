@@ -5,11 +5,11 @@ import {
   ServerError, type View, acceptFriend, acceptInvite, askFriend, friendAlbum, knownAlbum, readInvite, removeFriend,
 } from "../data";
 import { ask, button, el, link, svg, toast } from "../dom";
-import { mainHead } from "../head";
+import { headButton, mainHead } from "../head";
 import { go } from "../router";
 import { t } from "../texts";
 import { albumEntries } from "../varieties";
-import { albumTiles, head, rarityList } from "./album";
+import { albumTiles, head, rarityCounts, rarityList } from "./album";
 import { messageFor } from "./scan";
 
 const face = (person: Person) => el("span", "face", svg(avatarSvg(person.avatar)));
@@ -49,7 +49,7 @@ function searchForm(): HTMLElement {
         typed = wanted;
         throw error;
       });
-      if (name.isConnected) name.value = "";
+      go("friends");
       return accepted ? t.friendsNow(wanted) : t.friendAsked(wanted);
     });
   });
@@ -71,7 +71,7 @@ async function shareInvite(code: string): Promise<void> {
 }
 
 export function friendsScreen(root: HTMLElement, data: View): void {
-  const { friends, incoming, outgoing, invite } = data.circle;
+  const { friends, incoming, outgoing } = data.circle;
   const list = el("section", "friends");
   for (const person of incoming) {
     list.append(
@@ -109,21 +109,38 @@ export function friendsScreen(root: HTMLElement, data: View): void {
       ),
     );
   }
-  list.append(
-    el(
-      "div",
-      "glass invite",
-      el("h2", "", t.inviteTitle),
-      el("p", "", t.inviteInfo),
-      invite && button(t.inviteShare, "primary wide", () => void shareInvite(invite)),
-      searchForm(),
-    ),
-  );
-  root.append(mainHead(data, t.tabs.friends, friends.length ? t.friendCount(friends.length) : t.noFriends), list);
+  if (!list.children.length) {
+    list.append(el("div", "glass empty", el("p", "", t.noFriendsYet), link("#/friends/neu", "button primary", t.inviteTitle)));
+  }
+  const add = headButton("#/friends/neu", t.inviteTitle, PLUS);
+  root.append(mainHead(t.tabs.friends, friends.length ? t.friendCount(friends.length) : "", "", add), list);
 }
 
-/** Album eines Freundes: Ebene 1, mit varietyId Ebene 2. Einzelne Karten gibt es hier nicht. */
-export function friendScreen(root: HTMLElement, data: View, id: string, varietyId: string): void {
+const PLUS =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+/** Hinter dem Plus: Link verschicken oder nach dem Namen suchen. */
+export function addFriendScreen(root: HTMLElement, data: View): void {
+  const { invite } = data.circle;
+  root.append(
+    head(t.inviteTitle, "#/friends", ""),
+    el(
+      "section",
+      "friends",
+      el(
+        "div",
+        "glass invite",
+        el("h2", "", t.inviteByLink),
+        el("p", "", t.inviteInfo),
+        invite && button(t.inviteShare, "primary wide", () => void shareInvite(invite)),
+      ),
+      el("div", "glass invite", el("h2", "", t.inviteByName), el("p", "", t.inviteNameInfo), searchForm()),
+    ),
+  );
+}
+
+/** Übersicht eines Freundes, dahinter sein Album (part "album") und eine Sorte daraus. Einzelne Karten gibt es hier nicht. */
+export function friendScreen(root: HTMLElement, data: View, id: string, part: string): void {
   if (!data.circle.friends.some((friend) => friend.id === id)) return go("friends");
   const content = el("section", "friend-album");
   root.append(content);
@@ -140,19 +157,45 @@ export function friendScreen(root: HTMLElement, data: View, id: string, varietyI
   );
 
   function show(album: FriendAlbum): void {
-    const variety = data.varieties.find((v) => v.id === varietyId);
+    const variety = data.varieties.find((v) => v.id === part);
     if (variety) {
-      return content.replaceChildren(...rarityList(data, variety, album.owned, `#/friends/${id}`));
+      return content.replaceChildren(...rarityList(data, variety, album.owned, `#/friends/${id}/album`));
     }
     const entries = albumEntries(data.varieties, album.owned);
     const found = entries.filter((entry) => entry.rarities.length).length;
-    const top = head(album.name, "#/friends", t.albumProgress(found, entries.length));
-    top.append(face(album));
+    if (part === "album") {
+      const top = head(t.albumOf(album.name), `#/friends/${id}`, t.albumProgress(found, entries.length));
+      return content.replaceChildren(top, albumTiles(entries, `#/friends/${id}`));
+    }
+    const cards = album.owned.reduce((sum, item) => sum + item.count, 0);
+    const firsts = data.firstOwners.filter((owner) => owner.name === album.name).length;
+    const fact = (value: string, label: string) => el("p", "", el("strong", "", value), ` ${label}`);
     const remove = button(t.friendRemove, "quiet", async () => {
       if (!(await ask(t.friendRemoveAsk(album.name), t.friendRemove, t.cancel))) return;
       void run(async () => (await removeFriend(id), t.friendRemoved(album.name)));
     });
-    content.replaceChildren(top, albumTiles(entries, `#/friends/${id}`), remove);
+    content.replaceChildren(
+      head(album.name, "#/friends", ""),
+      el(
+        "div",
+        "friend",
+        el(
+          "section",
+          "glass friend-card",
+          svg(avatarSvg(album.avatar)),
+          el(
+            "div",
+            "",
+            fact(String(found), t.ofVarieties(entries.length)),
+            fact(String(cards), t.cardsWord(cards)),
+            firsts > 0 && fact(`${firsts}\u00d7`, "First Owner"),
+          ),
+          link(`#/friends/${id}/album`, "button primary wide", t.openAlbum),
+        ),
+        rarityCounts(t.cardsByRarity, album.owned),
+        remove,
+      ),
+    );
   }
 }
 

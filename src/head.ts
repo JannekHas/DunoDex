@@ -1,11 +1,12 @@
-import { avatarSvg } from "./avatars";
-import type { View } from "./data";
 import { el, link, svg } from "./dom";
-import { t } from "./texts";
 
-/** Kopf der Hauptseiten. Der Avatar führt zum Profil. */
-export function mainHead(data: View, title: string, info = "", greeting = ""): HTMLElement {
-  const me = link("#/settings", "head-avatar", svg(avatarSvg(data.avatar!)));
-  me.ariaLabel = t.profile;
-  return el("header", "top", el("div", "", greeting && el("p", "", greeting), el("h1", "", title), info && el("p", "", info)), me);
+/** Kopf der Hauptseiten. Rechts ist Platz für einen Knopf, zum Beispiel den Avatar auf der Startseite. */
+export function mainHead(title: string, info = "", greeting = "", action: HTMLElement | null = null): HTMLElement {
+  return el("header", "top", el("div", "", greeting && el("p", "", greeting), el("h1", "", title), info && el("p", "", info)), action);
+}
+
+export function headButton(href: string, label: string, icon: string): HTMLElement {
+  const node = link(href, "head-button", svg(icon));
+  node.ariaLabel = label;
+  return node;
 }

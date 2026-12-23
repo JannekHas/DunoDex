@@ -47,6 +47,20 @@ function tile({ variety, cards, rarities }: AlbumEntry, base: string): HTMLEleme
   return el("li", "", item);
 }
 
+/** Balken: wie viele Karten es je Rarität sind. */
+export function rarityCounts(title: string, cards: Pick<Owned, "rarity" | "count">[]): HTMLElement {
+  const counts = RARITIES.map((rarity) => cards.reduce((sum, card) => sum + (card.rarity === rarity ? card.count : 0), 0));
+  const most = Math.max(...counts, 1);
+  const list = el("ul", "card-counts");
+  for (const [index, rarity] of RARITIES.entries()) {
+    const fill = el("i");
+    fill.style.width = `${(counts[index]! / most) * 100}%`;
+    fill.style.background = RARITY_COLOR[rarity];
+    list.append(el("li", "", el("span", "", t.rarity[rarity]), el("b", "", fill), el("strong", "", String(counts[index]))));
+  }
+  return el("section", "glass", el("h2", "", title), list);
+}
+
 export const albumTiles = (entries: AlbumEntry[], base: string): HTMLElement =>
   el("ul", "tiles", ...entries.map((entry) => tile(entry, base)));
 
@@ -54,7 +68,7 @@ export const albumTiles = (entries: AlbumEntry[], base: string): HTMLElement =>
 export function albumScreen(root: HTMLElement, data: View): void {
   const entries = albumEntries(data.varieties, ownedOf(data));
   const discovered = entries.filter((entry) => entry.rarities.length).length;
-  root.append(mainHead(data, t.tabs.album, t.albumProgress(discovered, entries.length)), albumTiles(entries, "#/album"));
+  root.append(mainHead(t.tabs.album, t.albumProgress(discovered, entries.length)), albumTiles(entries, "#/album"));
 }
 
 /** Kopf und die fünf Raritäten einer Sorte. Mit linkBase führen die entdeckten zu den Karten. */
