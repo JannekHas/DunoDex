@@ -57,9 +57,11 @@ async function drawCard(card: Card, variety: Variety | undefined): Promise<Blob>
 export async function shareCard(card: Card, variety: Variety | undefined): Promise<boolean> {
   const name = `${variety?.name ?? "Karte"} ${card.number ?? t.tradeUp}.png`;
   const file = new File([await drawCard(card, variety)], name, { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) {
+  // Der Link steht im Text, damit WhatsApp und Co. alles als Bildunterschrift übernehmen.
+  const text = t.shareText(variety?.name ?? "", t.rarity[card.rarity], card.number, location.origin);
+  if (navigator.canShare?.({ files: [file], text })) {
     try {
-      await navigator.share({ files: [file] });
+      await navigator.share({ files: [file], text });
       return false;
     } catch (error) {
       if ((error as DOMException).name === "AbortError") return false; // selbst abgebrochen

@@ -2,7 +2,7 @@ import type { Card } from "../../shared/types";
 import { OfflineError, changeVariety, openPack, view } from "../data";
 import { button, el, link, svg, toast } from "../dom";
 import { chooseCan } from "../form";
-import { PACK_CUT, packSvg } from "../pack";
+import { PACK_CUT, packSvg, tear } from "../pack";
 import { go } from "../router";
 import { t } from "../texts";
 import { tiltCard } from "../tilt";
@@ -16,11 +16,15 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
     queueMicrotask(() => go("home"));
     return () => {};
   }
-  /** Beim Aufziehen spürt man alle paar Millimeter eine kleine Rille. */
-  const GROOVES = 22;
+  /** Am Anfang spürt man einzelne Rillen, unter Spannung ein Zittern, das bis zum Reißen stärker wird. */
+  const GROOVES = 20;
+  /** Handys können im Browser nur an und aus. Je länger jeder Stoß im Takt, desto stärker fühlt es sich an. */
+  const BEAT = 50;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let left = false;
   let opening = false;
-  let cut = 0;
+  let pull = 0;
+  let trembling: ReturnType<typeof setInterval> | undefined;
   let varietyId = pack.varietyId;
   const nameOf = (id: string) => data.varieties.find((v) => v.id === id)?.name ?? "";
 
@@ -47,25 +51,47 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
   });
   stage.addEventListener("pointermove", (event) => {
     if (startX === null || opening) return;
-    const before = Math.floor(cut * GROOVES);
-    setCut(Math.max(cut, Math.abs(event.clientX - startX) / (node.clientWidth * 0.75)));
-    if (Math.floor(cut * GROOVES) > before) navigator.vibrate?.(10);
-    if (cut >= 1) void open();
+    const before = Math.floor(pull * GROOVES);
+    setPull(Math.max(pull, Math.abs(event.clientX - startX) / (node.clientWidth * 0.85)));
+    if (pull >= 1) {
+      void open();
+      navigator.vibrate?.(140);
+    } else if (tear(pull).tension > 0) trembling ??= setInterval(tremble, BEAT);
+    else if (Math.floor(pull * GROOVES) > before) navigator.vibrate?.(10);
   });
   const release = () => {
     startX = null;
-    if (!opening) setCut(0);
+    if (opening) return;
+    relax();
+    setPull(0);
   };
   stage.addEventListener("pointerup", release);
   stage.addEventListener("pointercancel", release);
 
   return () => {
     left = true;
+    relax();
   };
 
-  function setCut(value: number): void {
-    cut = Math.min(1, value);
-    node.style.setProperty("--cut", String(cut));
+  function setPull(value: number): void {
+    pull = Math.min(1, value);
+    node.style.setProperty("--cut", String(tear(pull).cut));
+  }
+
+  function tremble(): void {
+    const { tension } = tear(pull);
+    navigator.vibrate?.(Math.round(10 + tension * (BEAT - 12)));
+    if (calm) return;
+    const shake = (size: number) => ((Math.random() - 0.5) * 2 * size * tension ** 1.5).toFixed(2);
+    node.style.transform = `translate(${shake(7)}px, ${shake(5)}px) rotate(${shake(2.2)}deg)`;
+  }
+
+  function relax(): void {
+    if (trembling === undefined) return;
+    clearInterval(trembling);
+    trembling = undefined;
+    navigator.vibrate?.(0);
+    node.style.transform = "";
   }
 
   function showClosed(): void {
@@ -101,7 +127,8 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
   async function open(): Promise<void> {
     if (opening) return;
     opening = true;
-    setCut(1);
+    relax();
+    setPull(1);
     actions.replaceChildren();
     let card: Card;
     try {
@@ -109,7 +136,7 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
     } catch (error) {
       if (left) return;
       opening = false;
-      setCut(0);
+      setPull(0);
       showClosed();
       toast(error instanceof OfflineError ? t.packNeedsServer : messageFor(error));
       return;
@@ -118,7 +145,6 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
     slot.append(tiltCard(card));
     node.classList.add("open");
     // Die Karte liegt erst hinter dem Pack und rutscht heraus. Danach ist sie zum Kippen frei.
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     setTimeout(() => {
       if (left) return;
       node.classList.add("free");

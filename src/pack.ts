@@ -8,6 +8,19 @@ const H = 920;
 /** Anteil der Höhe, an dem der obere Streifen abgerissen wird. */
 export const PACK_CUT = 0.15;
 
+/** Ab diesem Teil des Zugs spannt sich die Folie und zittert, bis sie reißt. */
+const TENSE = 0.45;
+
+/**
+ * Wie sich das Aufziehen anfühlt. pull ist der Weg des Fingers von 0 bis 1.
+ * cut: So weit ist der Streifen auf. Er folgt dem Finger immer schwerer und springt erst beim Reißen auf 1.
+ * tension: Spannung von 0 bis 1.
+ */
+export function tear(pull: number): { cut: number; tension: number } {
+  if (pull >= 1) return { cut: 1, tension: 1 };
+  return { cut: 0.75 * (1 - (1 - pull) ** 2), tension: Math.max(0, (pull - TENSE) / (1 - TENSE)) };
+}
+
 const PINK: Tone = { ...TONE.gewoehnlich, glow: "#ff2f8e", tube: "#ffd3e6", wall: "#160720" };
 
 /** Eine Kachel je Rarität, in deren Farbe. */

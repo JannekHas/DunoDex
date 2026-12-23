@@ -102,6 +102,9 @@ export const t = {
   noCardsHere: "Von dieser Rarität hast du gerade keine Karte.",
   replacePhoto: "Foto ersetzen",
   shareCard: "Teilen",
+  /** Bildunterschrift. Wirbt fürs Sammeln, nicht fürs Trinken, und ist keine Freundesanfrage. */
+  shareText: (variety: string, rarity: string, number: number | null, url: string) =>
+    `${number === 1 ? "First Owner! " : ""}Schau mal, meine Karte bei DunoDex: ${variety} in ${rarity}${number === null ? "" : `, Nummer ${number}`}.\n\nWillst du auch sammeln? Scannen, Pack aufreißen, Album füllen:\n${url}`,
   cardSaved: "Bild gespeichert",
   photoSaved: "Foto ersetzt",
 
