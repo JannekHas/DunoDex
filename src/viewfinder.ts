@@ -1,14 +1,18 @@
 /** Kamerafläche mit zwei Aufgaben: Barcode suchen und Dose in der Schablone fotografieren. */
-import { CameraError, closeCamera, openCamera } from "./camera";
+import { CameraError, closeCamera, hasTorch, openCamera, setTorch } from "./camera";
 import { button, el, svg } from "./dom";
 import { prepareScanner, scanUntilFound } from "./scanner";
 import { CAN, CAN_PATH, canRect, cutOut } from "./template";
 import { t } from "./texts";
 
+const TORCH =
+  '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M7 3h10v4l-2.5 3.5V20a1 1 0 01-1 1h-3a1 1 0 01-1-1v-9.5L7 7zM7 7h10M12 13v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 export class Viewfinder {
   private readonly video = el("video");
   private readonly overlay = el("div", "overlay");
-  private readonly stage = el("div", "stage", this.video, this.overlay);
+  private readonly torch = button("", "torch", () => void this.switchTorch());
+  private readonly stage = el("div", "stage", this.video, this.overlay, this.torch);
   readonly panel = el("div", "panel");
   readonly element = el("section", "camera", this.stage, this.panel);
   private readonly closing = new AbortController();
@@ -21,6 +25,9 @@ export class Viewfinder {
     this.onCancel = onCancel;
     this.video.playsInline = true;
     this.video.muted = true;
+    this.torch.append(svg(TORCH));
+    this.torch.ariaLabel = t.torch;
+    this.torch.hidden = true;
     this.setPanel(el("p", "hint", t.cameraStarting), this.cancelButton());
     const { signal } = this.closing;
     window.addEventListener("resize", () => this.drawTemplate(), { signal });
@@ -63,12 +70,26 @@ export class Viewfinder {
         closeCamera(this.stream);
         this.stream = opened;
         this.video.srcObject = opened;
+        this.torch.hidden = true;
+        this.torch.ariaPressed = "false";
         await this.video.play();
+        this.torch.hidden = !hasTorch(opened);
         return;
       } catch (error) {
         if (this.closed) return;
         await this.offerRetry(t.errors[error instanceof CameraError ? error.problem : "unknown"]);
       }
+    }
+  }
+
+  private async switchTorch(): Promise<void> {
+    if (!this.stream) return;
+    const on = this.torch.ariaPressed !== "true";
+    try {
+      await setTorch(this.stream, on);
+      this.torch.ariaPressed = String(on);
+    } catch {
+      this.torch.hidden = true; // Das Handy meldet Licht, gibt es dem Browser aber nicht.
     }
   }
 

@@ -9,12 +9,17 @@ import { rarityCounts } from "./album";
 import { messageFor } from "./scan";
 
 let period: Period = "woche";
+/** So viele Einträge stehen da, bis man alle sehen will. */
+const SHORT = 4;
 
 export function statsScreen(root: HTMLElement, data: View): void {
   const nameOf = (key: string) => data.varieties.find((v) => v.id === key)?.name ?? key;
   const switcher = el("div", "switch");
   const result = el("div", "stats");
-  root.append(mainHead(t.tabs.stats), switcher, result);
+  /** Alles, was vom Zeitraum abhängt, liegt mit dem Schalter in einer Box. */
+  const box = el("section", "glass period");
+  let all = false;
+  root.append(mainHead(t.tabs.stats), result);
   draw();
 
   function draw(): void {
@@ -22,6 +27,7 @@ export function statsScreen(root: HTMLElement, data: View): void {
       ...(Object.keys(t.periods) as Period[]).map((key) => {
         const node = button(t.periods[key], "", () => {
           period = key;
+          all = false;
           draw();
         });
         node.setAttribute("aria-pressed", String(key === period));
@@ -32,7 +38,7 @@ export function statsScreen(root: HTMLElement, data: View): void {
     const start = periodStart(period, data.today);
     const entries = data.entries.filter((entry) => entry.day >= start && entry.day <= data.today);
     const list = el("ul", "entries");
-    for (const entry of entries) {
+    for (const entry of all ? entries : entries.slice(0, SHORT)) {
       const time = new Date(entry.at).toLocaleString("de-DE", {
         weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin",
       });
@@ -53,26 +59,35 @@ export function statsScreen(root: HTMLElement, data: View): void {
         ),
       );
     }
-    result.replaceChildren(
+    const more = entries.length > SHORT && !all && button(t.allEntries(entries.length), "quiet", () => {
+      all = true;
+      draw();
+    });
+    box.replaceChildren(
+      switcher,
       el(
         "div",
         "totals",
-        el("div", "glass", el("p", "", t.cans(sum.cans)), el("strong", "", String(sum.cans))),
-        el("div", "glass", el("p", "", t.caffeineTitle), el("strong", "", sum.mg.toLocaleString("de-DE"), el("small", "", " mg"))),
+        el("p", "", el("strong", "", String(sum.cans)), ` ${t.cans(sum.cans)}`),
+        el("p", "", el("strong", "", sum.mg.toLocaleString("de-DE")), " mg Koffein"),
       ),
+      ...(sum.cans ? caffeine(sum) : []),
+      ...(entries.length ? [el("h2", "", t.entries), list] : [el("p", "", t.noEntries)]),
+      more || "",
+    );
+    result.replaceChildren(
       summarize(data.entries, "tag", data.today).mg >= CAFFEINE_HINT_MG ? el("p", "glass tip", t.caffeineHint) : "",
-      sum.cans ? caffeine(sum) : "",
-      rarityCounts(t.yourCards, data.cards.map((card) => ({ rarity: card.rarity, count: 1 }))),
+      box,
       button(t.backfill, "secondary wide", () => void backfill()),
-      entries.length ? el("section", "glass", el("h2", "", t.entries), list) : el("p", "empty", t.noEntries),
+      rarityCounts(t.yourCards, data.cards.map((card) => ({ rarity: card.rarity, count: 1 }))),
     );
   }
 
-  function caffeine(sum: ReturnType<typeof summarize>): HTMLElement | string {
+  function caffeine(sum: ReturnType<typeof summarize>): HTMLElement[] {
     const info = [period === "tag" ? "" : t.perDay(sum.mgPerDay), sum.favorite === null ? "" : t.favorite(nameOf(sum.favorite))];
     const texts = info.filter(Boolean).map((text) => el("p", "", text));
     const bars = caffeineBars(data.entries, period, data.today);
-    if (!bars.length) return el("section", "glass", ...texts);
+    if (!bars.length) return texts;
     const most = Math.max(...bars.map((bar) => bar.mg), 1);
     const chart = el("ul", bars.length > 12 ? "bars narrow" : "bars");
     for (const { label, mg, now } of bars) {
@@ -82,7 +97,7 @@ export function statsScreen(root: HTMLElement, data: View): void {
       item.title = `${label}: ${mg} mg`;
       chart.append(item);
     }
-    return el("section", "glass", el("h2", "", period === "jahr" ? t.perMonthTitle : t.perDayTitle), chart, ...texts);
+    return [el("h2", "", period === "jahr" ? t.perMonthTitle : t.perDayTitle), chart, ...texts];
   }
 
   async function removeEntry(id: string): Promise<void> {

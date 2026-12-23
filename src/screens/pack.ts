@@ -16,6 +16,8 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
     queueMicrotask(() => go("home"));
     return () => {};
   }
+  /** Beim Aufziehen spürt man alle paar Millimeter eine kleine Rille. */
+  const GROOVES = 22;
   let left = false;
   let opening = false;
   let cut = 0;
@@ -45,7 +47,9 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
   });
   stage.addEventListener("pointermove", (event) => {
     if (startX === null || opening) return;
+    const before = Math.floor(cut * GROOVES);
     setCut(Math.max(cut, Math.abs(event.clientX - startX) / (node.clientWidth * 0.75)));
+    if (Math.floor(cut * GROOVES) > before) navigator.vibrate?.(10);
     if (cut >= 1) void open();
   });
   const release = () => {
@@ -113,7 +117,6 @@ export function packScreen(root: HTMLElement, packId: string): () => void {
     if (left) return;
     slot.append(tiltCard(card));
     node.classList.add("open");
-    navigator.vibrate?.(card.rarity === "legendaer" ? [60, 60, 60, 60, 200] : 40);
     // Die Karte liegt erst hinter dem Pack und rutscht heraus. Danach ist sie zum Kippen frei.
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     setTimeout(() => {

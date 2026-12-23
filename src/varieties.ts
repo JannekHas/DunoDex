@@ -1,4 +1,4 @@
-import { type Rarity, caffeineFor } from "../shared/rules";
+import { RARITIES, type Rarity, caffeineFor } from "../shared/rules";
 import type { Owned, ScanInput, State, Variety } from "../shared/types";
 
 export interface AlbumEntry {
@@ -31,6 +31,13 @@ export function albumEntries(varieties: Variety[], owned: Owned[]): AlbumEntry[]
     .filter(({ variety, rarities }) => !variety.old || rarities.length)
     .sort((a, b) => b.cards - a.cards || b.rarities.length - a.rarities.length);
 }
+
+/** Angefangene Sorten, denen am wenigsten fehlt. */
+export const closest = (entries: AlbumEntry[], amount: number): AlbumEntry[] =>
+  entries
+    .filter(({ rarities }) => rarities.length > 0 && rarities.length < RARITIES.length)
+    .sort((a, b) => b.rarities.length - a.rarities.length)
+    .slice(0, amount);
 
 export function findBarcode(varieties: Variety[], code: string) {
   for (const variety of varieties) {

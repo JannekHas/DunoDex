@@ -38,7 +38,12 @@ export const t = {
   packOffline: "wartet auf Verbindung",
   noCards: "Noch keine Karte. Scanne deine erste Dose und öffne ein Pack.",
 
+  yourAlbum: "Dein Album",
+  nearlyDone: "Am weitesten bist du bei",
+  onlyMissing: (rarity: string) => `Es fehlt nur noch ${rarity}`,
+
   // Scan
+  torch: "Taschenlampe",
   cameraStarting: "Kamera startet …",
   scanHint: "Halte den Barcode ins Bild",
   scanTip: "Klappt nicht? Etwas weiter weg halten und Spiegelungen vermeiden.",
@@ -147,11 +152,11 @@ export const t = {
   // Statistik
   periods: { tag: "Tag", woche: "Woche", monat: "Monat", jahr: "Jahr" },
   cans: (n: number) => (n === 1 ? "Dose" : "Dosen"),
-  caffeineTitle: "Koffein",
   perDayTitle: "Koffein pro Tag",
   perMonthTitle: "Koffein pro Monat",
   yourCards: "Deine Karten",
   entries: "Einträge",
+  allEntries: (n: number) => `Alle ${n} Einträge zeigen`,
   perDay: (mg: number) => `Im Schnitt ${mg} mg am Tag`,
   favorite: (name: string) => `Lieblingssorte: ${name}`,
   noEntries: "In diesem Zeitraum gibt es keine Einträge.",

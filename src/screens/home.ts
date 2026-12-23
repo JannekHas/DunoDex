@@ -1,3 +1,4 @@
+import { RARITIES } from "../../shared/rules";
 import type { Card } from "../../shared/types";
 import { formatDate } from "../card";
 import { type View, packsLeft } from "../data";
@@ -8,6 +9,8 @@ import { install, installWay } from "../install";
 import { packSvg } from "../pack";
 import { t } from "../texts";
 import { tiltCard } from "../tilt";
+import { albumEntries, closest, ownedOf } from "../varieties";
+import { rarityDashes, tileCan } from "./album";
 
 export function homeScreen(root: HTMLElement, data: View): void {
   root.append(mainHead(t.appName, "", t.hello(data.userName), headButton("#/settings", t.profile, avatarSvg(data.avatar!))));
@@ -45,6 +48,7 @@ export function homeScreen(root: HTMLElement, data: View): void {
   root.append(
     last ? lastCard(data, last) : el("p", "glass empty", t.noCards),
     el("p", "packs-left", t.packsLeft(packsLeft())),
+    last ? albumProgress(data) : "",
   );
 }
 
@@ -70,6 +74,30 @@ function lastCard(data: View, card: Card): HTMLElement {
       el("p", "chip", t.rarity[card.rarity]),
       facts,
     ),
+  );
+}
+
+/** Wie voll das Album ist und welche Sorten fast komplett sind. */
+function albumProgress(data: View): HTMLElement {
+  const entries = albumEntries(data.varieties, ownedOf(data));
+  const found = entries.filter((entry) => entry.rarities.length).length;
+  const bar = el("i");
+  bar.style.width = `${(found / entries.length) * 100}%`;
+  const near = closest(entries, 3).map(({ variety, rarities }) => {
+    const missing = RARITIES.filter((rarity) => !rarities.includes(rarity));
+    const text = missing.length === 1 ? t.onlyMissing(t.rarity[missing[0]!]) : t.discoveredOf(rarities.length);
+    return link(
+      `#/album/${variety.id}`,
+      "near",
+      tileCan(variety),
+      el("div", "", el("strong", "", variety.name), el("span", "", text), rarityDashes(rarities)),
+    );
+  });
+  return el(
+    "section",
+    "glass progress",
+    link("#/album", "", el("h2", "", t.yourAlbum), el("span", "", t.albumProgress(found, entries.length)), el("b", "", bar)),
+    ...(near.length ? [el("p", "", t.nearlyDone), ...near] : []),
   );
 }
 

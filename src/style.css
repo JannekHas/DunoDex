@@ -134,6 +134,16 @@ button:disabled { opacity: 0.45; cursor: default; }
 .last-card dd { margin: 0 0 8px; font-weight: 550; }
 .packs-left { text-align: center; color: var(--soft); font-size: 15px; padding: 20px 20px 0; }
 p.glass { margin: 0 20px; }
+.progress { margin: 20px 20px 0; display: grid; gap: 14px; }
+.progress a { text-decoration: none; }
+.progress > a:first-child { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 10px; }
+.progress :is(span, p) { color: var(--soft); font-size: 14px; }
+.progress b { grid-column: 1 / -1; height: 8px; border-radius: 8px; background: rgb(255 255 255 / 0.12); }
+.progress b i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--lo), var(--hi)); }
+.near { display: flex; align-items: center; gap: 16px; }
+.near > div:last-child { flex: 1; min-width: 0; display: grid; }
+.near .tile-can { flex: none; height: 62px; }
+.near .tile-can svg { height: 62px; transform: rotate(7deg); }
 
 /* ---------- Karten ---------- */
 .card { position: relative; aspect-ratio: 630 / 880; }
@@ -236,16 +246,19 @@ p.glass { margin: 0 20px; }
 .single-card .tilt-space { width: min(82vw, 380px, 46dvh); }
 
 /* ---------- Statistik ---------- */
-.switch { display: flex; flex: none; margin: 0 20px; padding: 5px; border-radius: 19px; background: var(--glass); box-shadow: var(--glass-edge); }
+.switch { display: flex; flex: none; padding: 4px; border-radius: 18px; background: rgb(0 0 0 / 0.28); }
 .switch button { flex: 1; background: none; border-radius: 14px; min-height: 44px; padding: 0 4px; font-size: 15px; font-weight: 400; color: var(--soft); }
 .switch [aria-pressed="true"] { background: var(--button); color: #fff; font-weight: 600; box-shadow: var(--button-edge); }
-.stats { padding: 16px 20px 0; display: grid; gap: 16px; }
+.stats { padding: 0 20px; display: grid; gap: 16px; }
 .stats p.glass { margin: 0; }
 .stats .glass > p { color: var(--soft); font-size: 14px; }
-.totals { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; }
-.totals strong { font-size: 30px; line-height: 1.25; white-space: nowrap; }
-.totals small { font-size: 15px; color: var(--soft); }
-.bars { display: flex; gap: 10px; height: 132px; margin: 14px 0; }
+.period { display: grid; gap: 14px; padding: 12px 16px 18px; }
+.period h2 { margin-top: 6px; }
+.period > .quiet { justify-self: center; }
+.totals { display: flex; justify-content: space-between; gap: 14px; }
+.totals p { color: var(--soft); font-size: 15px; }
+.totals strong { font-size: 30px; line-height: 1.25; color: #fff; }
+.bars { display: flex; gap: 10px; height: 132px; }
 .bars li { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); }
 .bars i { flex: 0 1 auto; width: 100%; min-height: 3px; border-radius: 8px 8px 4px 4px; background: linear-gradient(#7761b5, #40356a); }
 .bars .now { color: #fff; }
@@ -273,6 +286,9 @@ address { font-style: normal; font-weight: 600; }
 .camera { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--night); }
 .stage { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #000; }
 .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.torch { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; width: 52px; height: 52px; padding: 0; border-radius: 18px; background: rgb(22 16 35 / 0.72); }
+.torch[aria-pressed="true"] { background: #ffe38a; color: #221d33; }
+.stage:has(.preview) .torch { display: none; }
 .overlay, .template, .preview { position: absolute; inset: 0; }
 .template svg { display: block; }
 .veil { fill: rgb(70 74 84 / 0.72); }

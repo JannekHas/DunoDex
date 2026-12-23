@@ -18,11 +18,11 @@ export const head = (title: string, back: string, info: string) => {
 };
 
 /** Dose, die schräg über den Rand ihrer Kachel hinausragt. */
-const tileCan = (variety: Variety) =>
+export const tileCan = (variety: Variety) =>
   el("div", "tile-can", svg(`<svg viewBox="-30 -30 720 1740" aria-hidden="true">${canSvg(variety.id, variety.color)}</svg>`));
 
 /** Fünf Striche: einer pro Rarität, farbig ab dem Fund. */
-function rarityDashes(found: Rarity[]): HTMLElement {
+export function rarityDashes(found: Rarity[]): HTMLElement {
   const dashes = el("span", "dashes");
   for (const rarity of RARITIES) {
     const dash = el("i", found.includes(rarity) ? "on" : "");
