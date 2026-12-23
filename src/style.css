@@ -4,11 +4,11 @@
   src: url("@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2") format("woff2");
 }
 :root {
-  --night: #0b0812;
-  --glass: linear-gradient(165deg, #262236, #13101d 60%);
-  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 1px 0 0 rgb(255 255 255 / 0.08), inset 0 -2px 1px rgb(125 86 224 / 0.36), 0 3px 0 #1a1724, 0 14px 28px rgb(0 0 0 / 0.55);
+  --night: #120d1e;
+  --glass: linear-gradient(165deg, #342e4b, #1f1a2e 65%);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 1px 0 0 rgb(255 255 255 / 0.08), inset 0 -2px 1px rgb(125 86 224 / 0.36), 0 3px 0 #2a243c, 0 12px 24px rgb(0 0 0 / 0.4);
   --text: #fff;
-  --soft: #b1abc8;
+  --soft: #c3bdd9;
   --line: rgb(255 255 255 / 0.12);
   --hi: #ab7bff;
   --lo: #6f2ae6;
@@ -17,7 +17,8 @@
   --button-edge: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 #4c13b5, 0 0 24px var(--glow);
   /* Platz, den die schwebende Leiste unten braucht. */
   --bar: calc(112px + env(safe-area-inset-bottom));
-  color-scheme: dark;
+  /* DunoDex ist immer dunkel. „only“ verbietet dem Browser, die Farben im Dark Mode selbst zu ändern. */
+  color-scheme: only dark;
   font-family: Lexend, system-ui, sans-serif;
   font-weight: 350;
 }
@@ -27,8 +28,8 @@ html, body { height: 100%; }
 html { background: var(--night); }
 body {
   background:
-    radial-gradient(460px 340px at 90% -4%, rgb(59 26 122 / 0.75), transparent),
-    radial-gradient(420px 340px at 0 80%, rgb(59 26 122 / 0.4), transparent), var(--night);
+    radial-gradient(460px 340px at 90% -4%, rgb(78 38 158 / 0.75), transparent),
+    radial-gradient(420px 340px at 0 80%, rgb(78 38 158 / 0.42), transparent), var(--night);
   color: var(--text); line-height: 1.4;
   height: 100dvh; display: flex; flex-direction: column; overscroll-behavior: none;
 }
@@ -71,12 +72,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 .toast {
   /* Oben, damit kein Hinweis über den Knöpfen liegt. Antippen schließt ihn. */
   position: fixed; z-index: 10; left: 16px; right: 16px; top: calc(16px + env(safe-area-inset-top)); cursor: pointer;
-  max-width: 480px; margin: 0 auto; background: #2d2643; padding: 14px 18px; border-radius: 18px;
+  max-width: 480px; margin: 0 auto; background: #3b3358; padding: 14px 18px; border-radius: 18px;
   box-shadow: inset 0 0 0 1.5px var(--hi), 0 0 24px var(--glow), 0 12px 30px rgb(0 0 0 / 0.6);
 }
 
 .sheet {
-  border: 0; border-radius: 28px 28px 0 0; background: linear-gradient(#262236, #15121f); color: var(--text); padding: 24px 20px;
+  border: 0; border-radius: 28px 28px 0 0; background: linear-gradient(#342e4b, #1f1a2e); color: var(--text); padding: 24px 20px;
   padding-bottom: calc(20px + env(safe-area-inset-bottom)); width: 100%; max-width: 560px; max-height: 90dvh;
   margin: auto auto 0; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24);
 }
@@ -87,7 +88,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .field { display: grid; gap: 5px; font-size: 14px; font-weight: 500; }
 .field :is(input, select) {
   font: inherit; font-size: 17px; font-weight: 400; min-height: 50px; padding: 0 14px; width: 100%;
-  border: 1.5px solid rgb(255 255 255 / 0.2); border-radius: 14px; background: #0d0a15; color: var(--text);
+  border: 1.5px solid rgb(255 255 255 / 0.2); border-radius: 14px; background: #161023; color: var(--text);
 }
 
 /* Die Leiste schwebt über dem Inhalt. Darunter läuft er ins Dunkle aus. */
@@ -100,7 +101,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   content: ""; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(130px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--night) 72%); pointer-events: none;
 }
-.tabs::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: linear-gradient(165deg, #2c273e, #15121f); box-shadow: var(--glass-edge); }
+.tabs::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: linear-gradient(165deg, #3b3454, #221d33); box-shadow: var(--glass-edge); }
 .tab { position: relative; flex: 1; height: 100%; display: grid; place-items: center; color: var(--soft); border-radius: 18px; }
 .tab[aria-current] { color: #fff; }
 .tab[aria-current]:not([data-tab="scan"])::after {
@@ -198,7 +199,7 @@ p.glass { margin: 0 20px; }
 .tiles li { display: grid; }
 .tile {
   display: flex; flex-direction: column; min-width: 0; padding: 0 11px 13px; border-radius: 20px; text-decoration: none;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--variety) 56%, #17141f), color-mix(in srgb, var(--variety) 17%, #110f19) 88%);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--variety) 62%, #221d2e), color-mix(in srgb, var(--variety) 26%, #1b1727) 90%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.33), inset 1px 0 0 rgb(255 255 255 / 0.11), 0 3px 0 color-mix(in srgb, var(--variety) 24%, #0c0a12), 0 14px 26px rgb(0 0 0 / 0.55);
 }
 .tile-can { height: 102px; }
@@ -208,25 +209,27 @@ p.glass { margin: 0 20px; }
 .dashes { display: flex; gap: 4px; margin-top: 8px; }
 .dashes i { flex: 1; height: 5px; border-radius: 5px; background: rgb(255 255 255 / 0.17); }
 .dashes .on { background: color-mix(in srgb, var(--rarity) 78%, #fff); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.3), 0 0 6px color-mix(in srgb, var(--rarity) 60%, transparent); }
-.tile.unknown { background: linear-gradient(165deg, #1d1a27, #121019); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 3px 0 #0e0c14; }
-.unknown svg { filter: brightness(0) invert(0.17); }
-.tile.unknown :is(strong, small) { color: #a59fbd; }
-.top .tile-can { height: 84px; margin: 0 20px 0 auto; }
-.top .tile-can svg { height: 124px; transform: translateY(-12px) rotate(7deg); }
+.tile.unknown { background: linear-gradient(165deg, #322c46, #211c30); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 3px 0 #1a1627; }
+.unknown svg { filter: brightness(0) invert(1); opacity: 0.17; }
+.tile.unknown :is(strong, small) { color: var(--soft); }
+/* Neben dem Sortennamen steht die Dose ganz im Kopf und berührt die Kacheln darunter nicht. */
+.top .tile-can { flex: none; height: 88px; margin: 0 14px 0 auto; }
+.top .tile-can svg { height: 88px; transform: rotate(7deg); }
 .rarities { display: grid; gap: 14px; padding: 8px 20px 0; }
 .rarity {
-  display: grid; padding: 13px 18px 13px 34px; min-height: 76px; align-content: center; text-decoration: none; font-size: 14px; color: var(--soft);
-  position: relative; background: linear-gradient(100deg, color-mix(in srgb, var(--rarity) 34%, #1b1828), #13101d 75%); border-radius: 22px; box-shadow: var(--glass-edge);
+  display: grid; padding: 13px 18px 13px 34px; min-height: 90px; align-content: center; text-decoration: none; font-size: 14px; color: var(--soft);
+  position: relative; background: linear-gradient(100deg, color-mix(in srgb, var(--rarity) 40%, #2a2440), #1f1a2e 78%); border-radius: 22px; box-shadow: var(--glass-edge);
 }
-.rarity:not(.missing)::before { content: ""; position: absolute; left: 15px; top: 18px; bottom: 18px; width: 5px; border-radius: 5px; background: var(--rarity); box-shadow: 0 0 12px var(--rarity); }
+.rarity::before { content: ""; position: absolute; left: 15px; top: 18px; bottom: 18px; width: 5px; border-radius: 5px; background: var(--rarity); box-shadow: 0 0 12px var(--rarity); }
 .rarity strong { font-size: 18px; color: #fff; }
-.rarity.missing { background: linear-gradient(165deg, #1a1723, #110f18); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1); padding-left: 18px; }
+.rarity.missing { background: linear-gradient(165deg, #2b2540, #1e192d); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 3px 0 #1a1627; }
+.rarity.missing::before { background: rgb(255 255 255 / 0.2); box-shadow: none; }
 .rarity.missing strong { color: var(--soft); }
 .rarity-cards { padding: 4px 20px; display: grid; gap: 16px; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
 .pick { display: block; padding: 0; background: none; border-radius: 10px; }
 .pick[aria-pressed="true"] { outline: 4px solid var(--hi); outline-offset: 3px; box-shadow: 0 0 24px 4px var(--glow); }
-.sticky { position: sticky; z-index: 1; bottom: 0; padding: 10px; border-radius: 24px; background: #211d30; box-shadow: var(--glass-edge); }
+.sticky { position: sticky; z-index: 1; bottom: 0; padding: 10px; border-radius: 24px; background: #2d2742; box-shadow: var(--glass-edge); }
 .single-card { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 8px 20px; }
 .single-card .tilt-space { width: min(82vw, 380px, 46dvh); }
 
@@ -242,7 +245,7 @@ p.glass { margin: 0 20px; }
 .totals small { font-size: 15px; color: var(--soft); }
 .bars { display: flex; gap: 10px; height: 132px; margin: 14px 0; }
 .bars li { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; font-size: 12px; color: var(--soft); }
-.bars i { flex: 0 1 auto; width: 100%; min-height: 3px; border-radius: 8px 8px 4px 4px; background: linear-gradient(#5d4a92, #2f274b); }
+.bars i { flex: 0 1 auto; width: 100%; min-height: 3px; border-radius: 8px 8px 4px 4px; background: linear-gradient(#7761b5, #40356a); }
 .bars .now { color: #fff; }
 .bars .now i { background: linear-gradient(var(--hi), var(--lo)); box-shadow: 0 0 20px var(--glow); }
 .bars.narrow { gap: 3px; }
