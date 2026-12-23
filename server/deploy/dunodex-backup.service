@@ -1,5 +1,6 @@
 [Unit]
 Description=DunoDex-Datenbank sichern
+OnSuccess=dunodex-github.service
 
 [Service]
 Type=oneshot

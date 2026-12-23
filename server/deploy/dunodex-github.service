@@ -1,0 +1,13 @@
+[Unit]
+Description=DunoDex-Sicherung verschlüsselt bei GitHub ablegen
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/dunodex/server/deploy/dunodex-github.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups
+ProtectHome=true
+PrivateTmp=true

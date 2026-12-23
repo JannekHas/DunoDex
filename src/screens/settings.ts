@@ -94,6 +94,7 @@ export function privacyScreen(root: HTMLElement): void {
         "DunoDex läuft auf einem gemieteten Server bei MC-Host24. Gespeichert werden dein Benutzername, dein Avatar, deine Google-Kennung, deine Dosen mit Sorte, Größe, Koffein, Zeitpunkt und der Angabe, ob du sie getrunken hast, außerdem deine Packs und Karten. Ohne diese Daten funktioniert das Sammelalbum nicht.",
         "Deine Koffein-Einträge siehst nur du. Ziehst du als Erster eine Karte einer Sorte und Rarität, sehen andere Nutzer dort deinen Namen als First Owner.",
         "Beim Aufruf der Seite verarbeitet der Server deine IP-Adresse, um dir zu antworten. Ein Zugriffsprotokoll führt DunoDex nicht. Die Datenbank wird täglich gesichert, jede Sicherung wird nach 14 Tagen gelöscht.",
+        "Damit nach einem Ausfall des Servers nichts verloren ist, liegen dieselben Sicherungen verschlüsselt in einem privaten Speicher bei GitHub, auch in den USA. Lesen kann sie dort niemand, auch GitHub nicht. Nach 14 Tagen werden sie auch dort entfernt, technisch kann GitHub gelöschte Dateien noch eine Weile aufbewahren.",
         "Wählst du zu einem unbekannten Barcode eine Sorte aus, merkt sich der Server deine Wahl, damit die Dose auch bei anderen erkannt wird. Andere sehen nicht, von wem die Zuordnung stammt.",
       ),
       ...section(
@@ -120,7 +121,7 @@ export function privacyScreen(root: HTMLElement): void {
       ),
       ...section(
         "Rechtsgrundlage und Dauer",
-        "Die Daten werden verarbeitet, um dir die App bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Sie bleiben gespeichert, bis du dein Konto in den Einstellungen löschst. Aus den Sicherungen verschwinden sie spätestens 14 Tage danach. Vergebene Kartennummern und Barcode-Zuordnungen bleiben ohne deinen Namen bestehen.",
+        "Die Daten werden verarbeitet, um dir die App bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO). Sie bleiben gespeichert, bis du dein Konto in den Einstellungen löschst. Aus den Sicherungen werden sie nach 14 Tagen entfernt. Vergebene Kartennummern und Barcode-Zuordnungen bleiben ohne deinen Namen bestehen.",
       ),
       ...section(
         "Deine Rechte",
