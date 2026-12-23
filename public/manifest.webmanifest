@@ -10,8 +10,8 @@
   "background_color": "#120d1e",
   "theme_color": "#120d1e",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icon-karten-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-karten-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-karten-rund-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
