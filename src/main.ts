@@ -12,6 +12,7 @@ import { currentPath, go } from "./router";
 import { prepareScanner } from "./scanner";
 import { loginScreen, profileScreen } from "./screens/account";
 import { albumScreen, cardScreen, rarityScreen, varietyScreen } from "./screens/album";
+import { friendScreen, friendsScreen, inviteScreen, pendingInvite, rememberInvite } from "./screens/friends";
 import { homeScreen } from "./screens/home";
 import { packScreen } from "./screens/pack";
 import { photoScreen, scanScreen } from "./screens/scan";
@@ -28,7 +29,7 @@ const ICONS: Record<keyof typeof t.tabs, string> = {
   album: "M5 4h14v16H5zM9 4v16M12.5 9h3.5",
   scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8v8M12 8v8M16 8v8",
   stats: "M5 20v-7M12 20V4M19 20v-11",
-  settings: "M12 12a4 4 0 100-8 4 4 0 000 8zM4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500",
+  friends: "M9 11.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 19.5c.7-3.4 3.200-5 6.500-5s5.800 1.600 6.500 5M15.500 4.800a3.500 3.500 0 010 6.400M18 14.800c2 .7 3.100 2.300 3.500 4.700",
 };
 for (const [key, label] of Object.entries(t.tabs)) {
   const icon = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="${ICONS[key as keyof typeof ICONS]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -37,10 +38,13 @@ for (const [key, label] of Object.entries(t.tabs)) {
   tab.dataset.tab = key;
   nav.append(tab);
 }
+const friendsTab = nav.querySelector<HTMLElement>("[data-tab=friends]")!;
 
-const TAB_OF: Record<string, string> = { card: "album", profil: "settings", datenschutz: "settings" };
+const TAB_OF: Record<string, string> = { card: "album", einladung: "friends" };
 /** Hier läuft gerade etwas (Kamera, Animation). Neue Daten dürfen den Bildschirm nicht neu aufbauen. */
 const BUSY = new Set(["scan", "photo", "pack", "datenschutz"]);
+/** Eine Einladung, die vor der Anmeldung geöffnet wurde. Danach geht es einmal dort weiter. */
+let waitingInvite = pendingInvite();
 
 let cleanUp: () => void = () => {};
 let shown = "";
@@ -58,6 +62,7 @@ function render(): void {
     toast(name === "drive-fehler" ? t.driveFailed : t.driveConnected);
     return go("settings");
   }
+  if (name === "einladung" && a) rememberInvite(a);
   const moved = shown !== location.hash;
   shown = location.hash;
   const scroll = screen.scrollTop;
@@ -70,6 +75,14 @@ function render(): void {
 
   const data = view();
   const needsProfile = data !== null && (!data.userName || !data.avatar);
+  if (data && !needsProfile && name === "home" && waitingInvite) {
+    const code = waitingInvite;
+    waitingInvite = null;
+    return go(`einladung/${code}`);
+  }
+  const asked = data?.circle.incoming.length ?? 0;
+  friendsTab.classList.toggle("news", asked > 0);
+  friendsTab.ariaLabel = asked ? t.friendsNews(asked) : t.tabs.friends;
   nav.hidden = !data || needsProfile || name === "scan" || name === "photo" || name === "pack";
   dataKey = keyOf(data);
   busy = name === "datenschutz" || (data !== null && BUSY.has(name));
@@ -90,11 +103,16 @@ function render(): void {
     else if (name === "album" && a) varietyScreen(screen, data, a);
     else if (name === "album") albumScreen(screen, data);
     else if (name === "card") cardScreen(screen, data, a);
+    else if (name === "friends" && a) friendScreen(screen, data, a, b);
+    else if (name === "friends") friendsScreen(screen, data);
+    else if (name === "einladung") inviteScreen(screen, a);
     else if (name === "stats") statsScreen(screen, data);
     else if (name === "settings") settingsScreen(screen, data);
     else homeScreen(screen, data);
   }
   screen.scrollTop = moved ? 0 : scroll;
+  // Anfragen kommen von anderen, deshalb hier gleich nachsehen.
+  if (moved && name === "friends" && !a) void refresh();
 }
 
 window.addEventListener("hashchange", render);

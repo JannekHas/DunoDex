@@ -1,10 +1,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { FuseInput, ScanInput } from "../shared/types.ts";
+import type { Friends } from "./friends.ts";
 import { type Game, GameError } from "./game.ts";
 
 const MAX_BODY = 16 * 1024;
 
-export function createApi(game: Game, currentUser: (req: IncomingMessage) => string | null) {
+export function createApi(game: Game, friends: Friends, currentUser: (req: IncomingMessage) => string | null) {
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
@@ -18,7 +19,7 @@ export function createApi(game: Game, currentUser: (req: IncomingMessage) => str
       const route = `${req.method} ${resource}${id ? "/:id" : ""}${action ? `/${action}` : ""}`;
       switch (route) {
         case "GET state":
-          return send(200, game.state(user, now));
+          return send(200, { ...game.state(user, now), circle: friends.circle(user) });
         case "POST scans":
           return send(200, game.recordScan(user, await readJson<ScanInput>(req), now));
         case "POST packs/:id/open":
@@ -40,6 +41,22 @@ export function createApi(game: Game, currentUser: (req: IncomingMessage) => str
         case "DELETE entries/:id":
           game.deleteEntry(user, id!);
           return send(200, {});
+        case "POST friends":
+          return send(200, friends.ask(user, (await readJson<{ name: string }>(req)).name, now));
+        case "GET friends/:id":
+          return send(200, friends.album(user, id!));
+        case "POST friends/:id/accept":
+          await readJson(req);
+          friends.accept(user, id!, now);
+          return send(200, {});
+        case "DELETE friends/:id":
+          friends.remove(user, id!);
+          return send(200, {});
+        case "GET invites/:id":
+          return send(200, friends.invite(user, id!));
+        case "POST invites/:id":
+          await readJson(req);
+          return send(200, friends.acceptInvite(user, id!, now));
         default:
           throw new GameError(404, "Das gibt es hier nicht.");
       }

@@ -1,5 +1,5 @@
 import { FUSE_COUNT, RARITIES, type Rarity, fuseResult } from "../../shared/rules";
-import type { Card, Variety } from "../../shared/types";
+import type { Card, Owned, Variety } from "../../shared/types";
 import { canSvg } from "../cans";
 import { RARITY_COLOR } from "../card";
 import { type View, fuse } from "../data";
@@ -8,10 +8,10 @@ import { mainHead } from "../head";
 import { go } from "../router";
 import { t } from "../texts";
 import { cardElement, tiltCard } from "../tilt";
-import { type AlbumEntry, albumEntries } from "../varieties";
+import { type AlbumEntry, albumEntries, ownedOf } from "../varieties";
 import { messageFor } from "./scan";
 
-const head = (title: string, back: string, info: string) => {
+export const head = (title: string, back: string, info: string) => {
   const arrow = link(back, "icon-button", svg('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'));
   arrow.ariaLabel = t.back;
   return el("header", "top with-back", arrow, el("div", "", el("h1", "", title), el("p", "", info)));
@@ -32,10 +32,10 @@ function rarityDashes(found: Rarity[]): HTMLElement {
   return dashes;
 }
 
-function tile({ variety, cards, rarities }: AlbumEntry): HTMLElement {
+function tile({ variety, cards, rarities }: AlbumEntry, base: string): HTMLElement {
   const known = rarities.length > 0;
   const item = link(
-    `#/album/${variety.id}`,
+    `${base}/${variety.id}`,
     known ? "tile" : "tile unknown",
     tileCan(variety),
     el("strong", "", variety.name),
@@ -47,48 +47,50 @@ function tile({ variety, cards, rarities }: AlbumEntry): HTMLElement {
   return el("li", "", item);
 }
 
+export const albumTiles = (entries: AlbumEntry[], base: string): HTMLElement =>
+  el("ul", "tiles", ...entries.map((entry) => tile(entry, base)));
+
 /** Ebene 1: alle Sorten als Kacheln. */
 export function albumScreen(root: HTMLElement, data: View): void {
-  const entries = albumEntries(data);
+  const entries = albumEntries(data.varieties, ownedOf(data));
   const discovered = entries.filter((entry) => entry.rarities.length).length;
-  root.append(
-    mainHead(data, t.tabs.album, t.albumProgress(discovered, entries.length)),
-    el("ul", "tiles", ...entries.map(tile)),
-  );
+  root.append(mainHead(data, t.tabs.album, t.albumProgress(discovered, entries.length)), albumTiles(entries, "#/album"));
 }
 
-/** Beste eigene Nummer. Wer nur Trade-Up-Karten hat, sieht stattdessen "Trade-Up". */
-function bestLabel(cards: Card[]): string {
-  const numbers = cards.flatMap((card) => (card.number === null ? [] : [card.number]));
-  return numbers.length ? t.lowest(`#${Math.min(...numbers)}`) : t.tradeUp;
+/** Kopf und die fünf Raritäten einer Sorte. Mit linkBase führen die entdeckten zu den Karten. */
+export function rarityList(data: View, variety: Variety, owned: Owned[], back: string, linkBase = ""): HTMLElement[] {
+  const own = owned.filter((item) => item.varietyId === variety.id);
+  const list = el("ul", "rarities");
+  for (const rarity of RARITIES) {
+    const has = own.find((item) => item.rarity === rarity);
+    const owner = data.firstOwners.find((o) => o.varietyId === variety.id && o.rarity === rarity);
+    // Wer nur Trade-Up-Karten hat, sieht statt der besten Nummer "Trade-Up".
+    const best = has && (has.best === null ? t.tradeUp : t.lowest(`#${has.best}`));
+    const info = !has ? t.notFound : has.count ? `${t.count(has.count)}, ${best}` : t.allFused;
+    const content = [
+      el("strong", "", t.rarity[rarity]),
+      el("span", "", info),
+      owner ? el("span", "", t.firstOwner(owner.name)) : null,
+    ];
+    const row = has && linkBase
+      ? link(`${linkBase}/${rarity}`, "rarity", ...content)
+      : el("div", has ? "rarity" : "rarity missing", ...content);
+    if (has) row.style.setProperty("--rarity", RARITY_COLOR[rarity]);
+    row.dataset.rarity = rarity;
+    list.append(el("li", "", row));
+  }
+  const top = head(variety.name, back, t.discoveredOf(own.length));
+  const can = tileCan(variety);
+  if (!own.length) can.classList.add("unknown");
+  top.append(can);
+  return [top, list];
 }
 
 /** Ebene 2: die fünf Raritäten einer Sorte. */
 export function varietyScreen(root: HTMLElement, data: View, varietyId: string): void {
   const variety = data.varieties.find((v) => v.id === varietyId);
   if (!variety) return go("album");
-  const discovered = data.discovered[varietyId] ?? [];
-  const list = el("ul", "rarities");
-  for (const rarity of RARITIES) {
-    const has = discovered.includes(rarity);
-    const cards = data.cards.filter((c) => c.varietyId === varietyId && c.rarity === rarity);
-    const owner = data.firstOwners.find((o) => o.varietyId === varietyId && o.rarity === rarity);
-    const info = !has ? t.notFound : cards.length ? `${t.count(cards.length)}, ${bestLabel(cards)}` : t.allFused;
-    const content = [
-      el("strong", "", t.rarity[rarity]),
-      el("span", "", info),
-      owner ? el("span", "", t.firstOwner(owner.name)) : null,
-    ];
-    const row = has ? link(`#/album/${varietyId}/${rarity}`, "rarity", ...content) : el("div", "rarity missing", ...content);
-    if (has) row.style.setProperty("--rarity", RARITY_COLOR[rarity]);
-    row.dataset.rarity = rarity;
-    list.append(el("li", "", row));
-  }
-  const top = head(variety.name, "#/album", t.discoveredOf(discovered.length));
-  const can = tileCan(variety);
-  if (!discovered.length) can.classList.add("unknown");
-  top.append(can);
-  root.append(top, list);
+  root.append(...rarityList(data, variety, ownedOf(data), "#/album", `#/album/${varietyId}`));
 }
 
 /** Ebene 3: alle eigenen Karten einer Rarität, dazu das Verschmelzen. */

@@ -44,7 +44,7 @@ export class Game {
     this.db.prepare("INSERT INTO users (id, name) VALUES (?, ?) ON CONFLICT DO NOTHING").run(id, name);
   }
 
-  state(user: string, now: number): State {
+  state(user: string, now: number): Omit<State, "circle"> {
     const all = (sql: string, ...args: (string | number)[]) =>
       this.db.prepare(sql).all(...args) as Row[];
     const profile = this.get("SELECT name, avatar, drive_token IS NOT NULL AS drive FROM users WHERE id = ?", user);
@@ -119,6 +119,7 @@ export class Game {
       for (const table of ["barcode_votes", "packs", "entries", "sessions"]) {
         this.run(`DELETE FROM ${table} WHERE user_id = ?`, user);
       }
+      this.run("DELETE FROM friendships WHERE ? IN (from_id, to_id)", user);
       this.run("DELETE FROM users WHERE id = ?", user);
     });
   }

@@ -3,7 +3,9 @@ import { expect, test } from "vitest";
 import { caffeineFor } from "../shared/rules";
 import type { Card, Variety } from "../shared/types";
 import { CAN_DESIGNS, MOTIFS, canSvg } from "../src/cans";
-import { albumEntries } from "../src/varieties";
+import { albumEntries, ownedOf } from "../src/varieties";
+
+type Discovered = Parameters<typeof ownedOf>[0]["discovered"];
 
 const list = JSON.parse(readFileSync("server/sorten.json", "utf8")) as Variety[];
 const codes = list.flatMap((variety) => variety.barcodes.map((barcode) => barcode.code));
@@ -31,8 +33,8 @@ test("alle Barcodes haben 13 Stellen und eine richtige Prüfziffer", () => {
 });
 
 test("alte Sorten erscheinen im Album erst nach dem eigenen Fund", () => {
-  const ids = (discovered: Parameters<typeof albumEntries>[0]["discovered"]) =>
-    albumEntries({ varieties: list, discovered, cards: [] }).map((entry) => entry.variety.id);
+  const ids = (discovered: Discovered) =>
+    albumEntries(list, ownedOf({ discovered, cards: [] })).map((entry) => entry.variety.id);
   expect(ids({})).toHaveLength(32);
   expect(ids({})).not.toContain("ripper");
   expect(ids({ ripper: ["selten"] })).toHaveLength(33);
@@ -48,12 +50,12 @@ test("Koffein laut Hersteller je 500-ml-Dose", () => {
 });
 
 test("im Album stehen die Sorten mit den meisten Karten vorn", () => {
-  const cards = ["original", "original", "ultra-white", "ultra-white", "ultra-white", "assault"].map((varietyId) => ({ varietyId }) as Card);
+  const cards = ["original", "original", "ultra-white", "ultra-white", "ultra-white", "assault"].map((varietyId) => ({ varietyId, rarity: "gewoehnlich", number: 1 }) as Card);
   const discovered = {
     original: ["gewoehnlich"], "ultra-white": ["gewoehnlich"], assault: ["gewoehnlich"],
     monarch: ["selten"], // entdeckt, aber alle Karten verschmolzen
-  } as Parameters<typeof albumEntries>[0]["discovered"];
-  const entries = albumEntries({ varieties: list, discovered, cards });
+  } as Discovered;
+  const entries = albumEntries(list, ownedOf({ discovered, cards }));
   expect(entries.slice(0, 5).map((entry) => [entry.variety.id, entry.cards])).toEqual([
     ["ultra-white", 3], ["original", 2], ["assault", 1], ["monarch", 0], ["zero-sugar", 0],
   ]);

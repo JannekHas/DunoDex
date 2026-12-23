@@ -1,5 +1,5 @@
 import { type Rarity, caffeineFor } from "../shared/rules";
-import type { ScanInput, State, Variety } from "../shared/types";
+import type { Owned, ScanInput, State, Variety } from "../shared/types";
 
 export interface AlbumEntry {
   variety: Variety;
@@ -7,15 +7,27 @@ export interface AlbumEntry {
   rarities: Rarity[];
 }
 
+/** Fasst die eigenen Karten so zusammen, wie der Server es für das Album eines Freundes tut. */
+export function ownedOf({ discovered, cards }: Pick<State, "discovered" | "cards">): Owned[] {
+  return Object.entries(discovered).flatMap(([varietyId, rarities]) =>
+    rarities.map((rarity): Owned => {
+      const same = cards.filter((card) => card.varietyId === varietyId && card.rarity === rarity);
+      const numbers = same.flatMap((card) => (card.number === null ? [] : [card.number]));
+      return { varietyId, rarity, count: same.length, best: numbers.length ? Math.min(...numbers) : null };
+    }),
+  );
+}
+
 /**
- * Sorten im Album: alle aktuellen, alte erst ab dem eigenen Fund.
+ * Sorten im Album: alle aktuellen, alte erst ab dem Fund.
  * Vorn stehen die mit den meisten Karten, noch nicht entdeckte zuletzt.
  */
-export function albumEntries({ varieties, discovered, cards }: Pick<State, "varieties" | "discovered" | "cards">): AlbumEntry[] {
-  const counts = new Map<string, number>();
-  for (const card of cards) counts.set(card.varietyId, (counts.get(card.varietyId) ?? 0) + 1);
+export function albumEntries(varieties: Variety[], owned: Owned[]): AlbumEntry[] {
   return varieties
-    .map((variety) => ({ variety, cards: counts.get(variety.id) ?? 0, rarities: discovered[variety.id] ?? [] }))
+    .map((variety) => {
+      const own = owned.filter((item) => item.varietyId === variety.id);
+      return { variety, cards: own.reduce((sum, item) => sum + item.count, 0), rarities: own.map((item) => item.rarity) };
+    })
     .filter(({ variety, rarities }) => !variety.old || rarities.length)
     .sort((a, b) => b.cards - a.cards || b.rarities.length - a.rarities.length);
 }

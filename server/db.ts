@@ -70,13 +70,23 @@ export function openDatabase(file: string): DatabaseSync {
 /** Ältere Datenbanken kennen noch keine Google-Konten und Profile. */
 function addProfiles(db: DatabaseSync): void {
   const known = (db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((column) => column.name);
-  for (const column of ["google_id", "name_key", "avatar", "drive_token"]) {
+  for (const column of ["google_id", "name_key", "avatar", "drive_token", "invite"]) {
     if (!known.includes(column)) db.exec(`ALTER TABLE users ADD COLUMN ${column} TEXT`);
   }
   db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_id);
     -- name_key ist der Name in Kleinbuchstaben, damit "Toni" und "toni" nicht beide gehen.
     CREATE UNIQUE INDEX IF NOT EXISTS users_name ON users(name_key);
+    CREATE UNIQUE INDEX IF NOT EXISTS users_invite ON users(invite);
+    -- Eine Zeile je Paar. from_id hat gefragt, to_id muss annehmen.
+    CREATE TABLE IF NOT EXISTS friendships (
+      from_id TEXT NOT NULL REFERENCES users(id),
+      to_id TEXT NOT NULL REFERENCES users(id),
+      accepted INTEGER NOT NULL,
+      at INTEGER NOT NULL,
+      PRIMARY KEY (from_id, to_id)
+    );
+    CREATE INDEX IF NOT EXISTS friendships_to ON friendships(to_id);
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id),

@@ -49,7 +49,7 @@ function installSection(): HTMLElement | null {
 
 export function settingsScreen(root: HTMLElement, data: View): void {
   root.append(
-    title(t.tabs.settings),
+    title(t.profile),
     el(
       "section",
       "prose",
@@ -71,7 +71,7 @@ export function settingsScreen(root: HTMLElement, data: View): void {
   );
 }
 
-/** Beschreibt nur, was die App heute wirklich tut. Bei Freunden ergänzen. */
+/** Beschreibt nur, was die App heute wirklich tut. */
 export function privacyScreen(root: HTMLElement): void {
   const section = (heading: string, ...paragraphs: string[]) => [
     el("h2", "", heading),
@@ -90,8 +90,9 @@ export function privacyScreen(root: HTMLElement): void {
       el("address", "", ...__OPERATOR__.flatMap((line) => [line, el("br")])),
       ...section(
         "Was auf dem Server liegt",
-        "DunoDex läuft auf einem gemieteten Server bei MC-Host24. Gespeichert werden dein Benutzername, dein Avatar, deine Google-Kennung, deine Dosen mit Sorte, Größe, Koffein, Zeitpunkt und der Angabe, ob du sie getrunken hast, außerdem deine Packs und Karten. Ohne diese Daten funktioniert das Sammelalbum nicht.",
-        "Deine Koffein-Einträge siehst nur du. Ziehst du als Erster eine Karte einer Sorte und Rarität, sehen andere Nutzer dort deinen Namen als First Owner.",
+        "DunoDex läuft auf einem gemieteten Server bei MC-Host24. Gespeichert werden dein Benutzername, dein Avatar, deine Google-Kennung, deine Dosen mit Sorte, Größe, Koffein, Zeitpunkt und der Angabe, ob du sie getrunken hast, außerdem deine Packs und Karten und mit wem du befreundet bist. Ohne diese Daten funktioniert das Sammelalbum nicht.",
+        "Deine Koffein-Einträge siehst nur du. Freunde, die du angenommen hast oder die deinen Einladungslink benutzt haben, sehen deinen Namen, deinen Avatar und wie viele Karten du von welcher Sorte und Rarität hast, mit deiner besten Nummer. Fotos und einzelne Karten sehen sie nicht. Du kannst eine Freundschaft jederzeit beenden.",
+        "Wer deinen genauen Benutzernamen kennt, kann dir eine Anfrage schicken. Ziehst du als Erster eine Karte einer Sorte und Rarität, sehen andere Nutzer dort deinen Namen als First Owner.",
         "Beim Aufruf der Seite verarbeitet der Server deine IP-Adresse, um dir zu antworten. Ein Zugriffsprotokoll führt DunoDex nicht. Die Datenbank wird täglich gesichert, jede Sicherung wird nach 14 Tagen gelöscht.",
         "Damit nach einem Ausfall des Servers nichts verloren ist, liegen dieselben Sicherungen verschlüsselt in einem privaten Speicher bei GitHub, auch in den USA. Lesen kann sie dort niemand, auch GitHub nicht. Nach 14 Tagen werden sie auch dort entfernt, technisch kann GitHub gelöschte Dateien noch eine Weile aufbewahren.",
         "Wählst du zu einem unbekannten Barcode eine Sorte aus, merkt sich der Server deine Wahl, damit die Dose auch bei anderen erkannt wird. Andere sehen nicht, von wem die Zuordnung stammt.",

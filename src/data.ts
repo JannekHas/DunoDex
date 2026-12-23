@@ -1,7 +1,7 @@
 /** Verbindung zum Server. Scans warten auf dem Gerät, bis der Server sie bestätigt hat. */
 import { PACKS_PER_DAY, dayKey } from "../shared/rules";
 import type { AvatarId } from "../shared/profile";
-import type { Card, Entry, ScanInput, State } from "../shared/types";
+import type { Card, Circle, Entry, FriendAlbum, Invite, ScanInput, State } from "../shared/types";
 import * as idb from "./idb";
 import { forgetDrive, trashFolder } from "./drive";
 import { copyPhoto, removeAllPhotos, removePhotos, setPhotoOwner, syncPhotos } from "./photos";
@@ -122,6 +122,7 @@ const ownQueue = () => queue.filter((item) => item.user === state?.userId);
 /** Der letzte Stand verschwindet vom Gerät. Fotos und wartende Scans bleiben liegen. */
 async function forgetState(): Promise<void> {
   state = null;
+  albums.clear();
   updatePhotoOwner();
   await idb.remove("kv", "state").catch(() => {});
 }
@@ -206,6 +207,40 @@ export async function deleteEntry(id: string): Promise<void> {
   await refresh();
 }
 
+export async function askFriend(name: string): Promise<{ accepted: boolean }> {
+  const result = await request<{ accepted: boolean }>("POST", "friends", { name });
+  await refresh();
+  return result;
+}
+
+export async function acceptFriend(id: string): Promise<void> {
+  await request("POST", `friends/${id}/accept`, {});
+  await refresh();
+}
+
+/** Lehnt eine Anfrage ab, zieht sie zurück oder beendet die Freundschaft. */
+export async function removeFriend(id: string): Promise<void> {
+  await request("DELETE", `friends/${id}`);
+  albums.delete(id);
+  await refresh();
+}
+
+export const readInvite = (code: string): Promise<Invite> => request<Invite>("GET", `invites/${encodeURIComponent(code)}`);
+
+export async function acceptInvite(code: string): Promise<void> {
+  await request("POST", `invites/${encodeURIComponent(code)}`, {});
+  await refresh();
+}
+
+/** Alben der Freunde, solange die App offen ist. Auf dem Gerät werden sie nicht gespeichert. */
+const albums = new Map<string, FriendAlbum>();
+export const knownAlbum = (id: string): FriendAlbum | undefined => albums.get(id);
+export async function friendAlbum(id: string): Promise<FriendAlbum> {
+  const album = await request<FriendAlbum>("GET", `friends/${id}`);
+  albums.set(id, album);
+  return album;
+}
+
 export async function saveProfile(name: string, avatar: AvatarId): Promise<void> {
   await request("POST", "profile", { name, avatar });
   await refresh();
@@ -245,6 +280,9 @@ export function packsLeft(): number {
   return Math.max(0, PACKS_PER_DAY - known - waiting);
 }
 
+/** Ein auf dem Gerät gemerkter Stand von früher kennt noch keine Freunde. */
+const NO_CIRCLE: Circle = { invite: "", friends: [], incoming: [], outgoing: [] };
+
 /** Der Stand, wie ihn die Bildschirme zeigen: Server plus wartende Scans. */
 export function view(): View | null {
   if (!state) return null;
@@ -265,6 +303,7 @@ export function view(): View | null {
     .map(({ input }) => ({ id: input.id, varietyId: input.varietyId!, scannedAt: input.scannedAt }));
   return {
     ...state,
+    circle: state.circle ?? NO_CIRCLE,
     today: dayKey(Date.now()),
     offline,
     entries: [...entries, ...state.entries].sort((a, b) => b.at - a.at),

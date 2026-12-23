@@ -3,7 +3,7 @@ import { AVATAR_IDS, type AvatarId } from "../../shared/profile";
 import { avatarSvg } from "../avatars";
 import { type View, saveProfile } from "../data";
 import { button, el, link, svg, toast } from "../dom";
-import { go } from "../router";
+import { currentPath, go } from "../router";
 import { t } from "../texts";
 import { messageFor } from "./scan";
 
@@ -63,7 +63,9 @@ export function profileScreen(root: HTMLElement, data: View): void {
     save.disabled = true;
     try {
       await saveProfile(name.value, avatar);
-      go(isNew ? "home" : "settings");
+      // Neue bleiben auf ihrem Weg, zum Beispiel zu einer Einladung.
+      if (!isNew) go("settings");
+      else if (currentPath()[0] === "profil") go("home");
     } catch (error) {
       toast(messageFor(error));
       save.disabled = false;

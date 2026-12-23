@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { createApi } from "../server/api";
 import { Auth } from "../server/auth";
 import { openDatabase } from "../server/db";
+import { Friends } from "../server/friends";
 import { Game } from "../server/game";
 
 let server: Server;
@@ -31,7 +32,7 @@ beforeEach(async () => {
   database = openDatabase(":memory:");
   [extra, refused, asked] = [{}, "", []];
   const auth = new Auth(database, { clientId: "app", clientSecret: "geheim", origin: "https://dunodex.test", driveKey: KEY }, google);
-  const api = createApi(new Game(database, () => []), (req) => auth.currentUser(req));
+  const api = createApi(new Game(database, () => []), new Friends(database), (req) => auth.currentUser(req));
   server = createServer(async (req, res) => {
     if (!(await auth.handle(req, res))) await api(req, res);
   });

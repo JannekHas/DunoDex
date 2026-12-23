@@ -52,6 +52,35 @@ export interface State {
   /** Je Sorte alle jemals entdeckten Raritäten, auch wenn die Karten verschmolzen wurden. */
   discovered: Record<string, Rarity[]>;
   firstOwners: { varietyId: string; rarity: Rarity; name: string }[];
+  circle: Circle;
+}
+export interface Person {
+  id: string;
+  name: string;
+  avatar: AvatarId;
+}
+export interface Circle {
+  /** Code im eigenen Einladungslink. */
+  invite: string;
+  friends: (Person & { /** Entdeckte Sorten. */ varieties: number })[];
+  /** Anfragen an mich und von mir, noch ohne Antwort. */
+  incoming: Person[];
+  outgoing: Person[];
+}
+export interface Invite extends Person {
+  relation: "self" | "friend" | "none";
+}
+/** Was jemand von einer Rarität einer Sorte hat. Mehr sehen Freunde nicht. */
+export interface Owned {
+  varietyId: string;
+  rarity: Rarity;
+  /** 0, wenn alle Karten verschmolzen wurden. */
+  count: number;
+  /** Null, wenn es nur Trade-Up-Karten gibt. */
+  best: number | null;
+}
+export interface FriendAlbum extends Person {
+  owned: Owned[];
 }
 export interface ScanInput {
   id: string;

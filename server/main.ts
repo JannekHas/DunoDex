@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { createApi } from "./api.ts";
 import { Auth } from "./auth.ts";
 import { openDatabase } from "./db.ts";
+import { Friends } from "./friends.ts";
 import { Game } from "./game.ts";
 import { varietyList } from "./varieties.ts";
 
@@ -21,7 +22,7 @@ const auth = new Auth(db, {
   origin: setting("DUNODEX_ORIGIN"),
   driveKey: setting("DRIVE_KEY"),
 });
-const api = createApi(game, (req) => auth.currentUser(req));
+const api = createApi(game, new Friends(db), (req) => auth.currentUser(req));
 
 const server = createServer((req, res) => {
   if (!req.url?.startsWith("/api/")) return void res.writeHead(404).end();
