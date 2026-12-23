@@ -1,0 +1,15 @@
+[Unit]
+Description=DunoDex-Datenbank sichern
+
+[Service]
+Type=oneshot
+User=dunodex
+WorkingDirectory=/opt/dunodex
+Environment=DUNODEX_DB=/var/lib/dunodex/dunodex.db DUNODEX_BACKUPS=/var/backups/dunodex
+ExecStart=/usr/bin/node server/backup.ts
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/dunodex /var/lib/dunodex
+ProtectHome=true
+PrivateTmp=true

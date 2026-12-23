@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env*
+*.local
+data/
+
+# Eigenes, nicht öffentliches Repository: Konzept, Betreiber-Adresse, Sicherungen
+privat/
+.claude/

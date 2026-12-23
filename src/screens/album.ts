@@ -1,0 +1,138 @@
+import { FUSE_COUNT, RARITIES, type Rarity, fuseResult } from "../../shared/rules";
+import type { Card } from "../../shared/types";
+import { RARITY_COLOR, canIcon } from "../card";
+import { type View, fuse } from "../data";
+import { ask, button, el, link, svg, toast } from "../dom";
+import { go } from "../router";
+import { t } from "../texts";
+import { cardElement, tiltCard } from "../tilt";
+import { albumVarieties } from "../varieties";
+import { messageFor } from "./scan";
+
+const head = (title: string, back: string, info: string) => {
+  const arrow = link(back, "icon-button", svg('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'));
+  arrow.ariaLabel = t.back;
+  return el("header", "top with-back", arrow, el("div", "", el("h1", "", title), el("p", "", info)));
+};
+
+/** Ebene 1: alle Sorten stehen wie Dosen im Regal. */
+export function albumScreen(root: HTMLElement, data: View): void {
+  const found = (id: string) => data.discovered[id]?.length ?? 0;
+  const shelf = el("ul", "shelf");
+  const varieties = albumVarieties(data);
+  for (const variety of varieties) {
+    const count = found(variety.id);
+    const item = link(`#/album/${variety.id}`, count ? "" : "unknown", svg(canIcon(variety, count)), el("span", "", variety.name));
+    item.ariaLabel = `${variety.name}: ${t.discoveredOf(count)}`;
+    shelf.append(el("li", "", item));
+  }
+  const discovered = varieties.filter((v) => found(v.id)).length;
+  root.append(
+    el("header", "top", el("div", "", el("h1", "", t.tabs.album), el("p", "", t.albumProgress(discovered, varieties.length)))),
+    shelf,
+  );
+}
+
+/** Beste eigene Nummer. Wer nur Trade-Up-Karten hat, sieht stattdessen "Trade-Up". */
+function bestLabel(cards: Card[]): string {
+  const numbers = cards.flatMap((card) => (card.number === null ? [] : [card.number]));
+  return numbers.length ? t.lowest(`#${Math.min(...numbers)}`) : t.tradeUp;
+}
+
+/** Ebene 2: die fünf Raritäten einer Sorte. */
+export function varietyScreen(root: HTMLElement, data: View, varietyId: string): void {
+  const variety = data.varieties.find((v) => v.id === varietyId);
+  if (!variety) return go("album");
+  const discovered = data.discovered[varietyId] ?? [];
+  const list = el("ul", "rarities");
+  for (const rarity of RARITIES) {
+    const has = discovered.includes(rarity);
+    const cards = data.cards.filter((c) => c.varietyId === varietyId && c.rarity === rarity);
+    const owner = data.firstOwners.find((o) => o.varietyId === varietyId && o.rarity === rarity);
+    const info = !has ? t.notFound : cards.length ? `${t.count(cards.length)}, ${bestLabel(cards)}` : t.allFused;
+    const content = [
+      el("strong", "", t.rarity[rarity]),
+      el("span", "", info),
+      owner ? el("span", "", t.firstOwner(owner.name)) : null,
+    ];
+    const row = has ? link(`#/album/${varietyId}/${rarity}`, "rarity", ...content) : el("div", "rarity missing", ...content);
+    if (has) row.style.setProperty("--rarity", RARITY_COLOR[rarity]);
+    row.dataset.rarity = rarity;
+    list.append(el("li", "", row));
+  }
+  root.append(head(variety.name, "#/album", t.discoveredOf(discovered.length)), list);
+}
+
+/** Ebene 3: alle eigenen Karten einer Rarität, dazu das Verschmelzen. */
+export function rarityScreen(root: HTMLElement, data: View, varietyId: string, rarity: Rarity): void {
+  const variety = data.varieties.find((v) => v.id === varietyId);
+  if (!variety || !RARITIES.includes(rarity)) return go("album");
+  const cards = data.cards.filter((c) => c.varietyId === varietyId && c.rarity === rarity);
+  const target = fuseResult(rarity);
+  const content = el("div", "rarity-cards");
+  root.append(head(variety.name, `#/album/${varietyId}`, t.rarity[rarity]), content);
+  showAll();
+
+  function showAll(): void {
+    if (!cards.length) return content.replaceChildren(el("p", "empty", t.noCardsHere));
+    const grid = el("div", "card-grid", ...cards.map((card) => link(`#/card/${card.id}`, "", cardElement(card))));
+    content.replaceChildren(grid);
+    if (target && cards.length >= FUSE_COUNT) content.append(button(t.fuse, "primary wide", pickCards));
+  }
+
+  /** Karten zum Antippen. Ab der erlaubten Anzahl geht es weiter. */
+  function picker(from: Card[], amount: number, title: (n: number) => string, next: (picked: Card[]) => void): void {
+    const picked = new Set<Card>();
+    const label = el("p", "question", title(0));
+    const go = button(t.fuseNext, "primary", () => next([...picked]));
+    go.disabled = true;
+    const grid = el("div", "card-grid");
+    for (const card of from) {
+      const choice = button("", "pick", () => {
+        if (picked.has(card)) picked.delete(card);
+        else {
+          if (amount === 1) picked.clear();
+          if (picked.size < amount) picked.add(card);
+        }
+        for (const [index, node] of [...grid.children].entries()) {
+          node.setAttribute("aria-pressed", String(picked.has(from[index]!)));
+        }
+        label.textContent = title(picked.size);
+        go.disabled = picked.size !== amount;
+      });
+      choice.append(cardElement(card));
+      choice.setAttribute("aria-pressed", "false");
+      grid.append(choice);
+    }
+    content.replaceChildren(label, grid, el("div", "row sticky", button(t.cancel, "secondary", showAll), go));
+  }
+
+  function pickCards(): void {
+    picker(cards, FUSE_COUNT, t.fusePick, (chosen) =>
+      picker(chosen, 1, () => t.fusePhoto, ([photo]) => void confirmFuse(chosen, photo!)),
+    );
+  }
+
+  async function confirmFuse(chosen: Card[], photo: Card): Promise<void> {
+    const id = crypto.randomUUID();
+    const warning = t.fuseWarn(t.rarity[target!]);
+    const first = chosen.some((card) => card.number === 1);
+    if (!(await ask(first ? `${t.fuseWarnFirst}\n\n${warning}` : warning, t.fuseYes, t.cancel))) return;
+    try {
+      const card = await fuse(id, chosen.map((c) => c.id), photo.id);
+      go(`card/${card.id}`);
+    } catch (error) {
+      toast(messageFor(error));
+    }
+  }
+}
+
+export function cardScreen(root: HTMLElement, data: View, cardId: string): void {
+  const card = data.cards.find((c) => c.id === cardId);
+  if (!card) return go("album");
+  const variety = data.varieties.find((v) => v.id === card.varietyId);
+  root.append(
+    head(variety?.name ?? "", `#/album/${card.varietyId}/${card.rarity}`, t.rarity[card.rarity]),
+    el("section", "single-card", tiltCard(card), link(`#/photo/${card.id}`, "button secondary", t.replacePhoto)),
+  );
+}

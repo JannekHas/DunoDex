@@ -1,0 +1,72 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { FuseInput, ScanInput } from "../shared/types.ts";
+import { type Game, GameError } from "./game.ts";
+
+const MAX_BODY = 16 * 1024;
+
+export function createApi(game: Game, currentUser: (req: IncomingMessage) => string | null) {
+  return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
+    const send = (status: number, body: unknown) => {
+      res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+      res.end(JSON.stringify(body));
+    };
+    try {
+      const user = currentUser(req);
+      if (!user) throw new GameError(401, "Bitte melde dich an.");
+      const now = Date.now();
+      const [, resource, id, action] = new URL(req.url ?? "/", "http://x").pathname.split("/");
+      const route = `${req.method} ${resource}${id ? "/:id" : ""}${action ? `/${action}` : ""}`;
+      switch (route) {
+        case "GET state":
+          return send(200, game.state(user, now));
+        case "POST scans":
+          return send(200, game.recordScan(user, await readJson<ScanInput>(req), now));
+        case "POST packs/:id/open":
+          await readJson(req);
+          return send(200, game.openPack(user, id!));
+        case "POST packs/:id/variety": {
+          const { varietyId } = await readJson<{ varietyId: string }>(req);
+          game.changeVariety(user, id!, varietyId);
+          return send(200, {});
+        }
+        case "POST fuse":
+          return send(200, game.fuse(user, await readJson<FuseInput>(req), now));
+        case "POST profile":
+          game.setProfile(user, await readJson<{ name: string; avatar: string }>(req));
+          return send(200, {});
+        case "DELETE account":
+          game.deleteAccount(user);
+          return send(200, {});
+        case "DELETE entries/:id":
+          game.deleteEntry(user, id!);
+          return send(200, {});
+        default:
+          throw new GameError(404, "Das gibt es hier nicht.");
+      }
+    } catch (error) {
+      if (error instanceof GameError) return send(error.status, { error: error.message });
+      console.error(error);
+      send(500, { error: "Auf dem Server ist etwas schiefgelaufen." });
+    }
+  };
+}
+
+async function readJson<T = unknown>(req: IncomingMessage): Promise<T> {
+  // Andere Webseiten können diesen Typ nicht ohne Erlaubnis schicken (Schutz vor CSRF).
+  if (!req.headers["content-type"]?.startsWith("application/json")) {
+    throw new GameError(415, "Falsches Format.");
+  }
+  let text = "";
+  for await (const chunk of req) {
+    text += chunk;
+    if (text.length > MAX_BODY) throw new GameError(413, "Die Anfrage ist zu groß.");
+  }
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new GameError(400, "Die Anfrage ist fehlerhaft.");
+  }
+  if (typeof data !== "object" || data === null) throw new GameError(400, "Die Anfrage ist fehlerhaft.");
+  return data as T;
+}

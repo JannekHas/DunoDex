@@ -1,0 +1,26 @@
+[Unit]
+Description=DunoDex
+After=network.target
+
+[Service]
+User=dunodex
+WorkingDirectory=/opt/dunodex
+Environment=NODE_ENV=production DUNODEX_DB=/var/lib/dunodex/dunodex.db PORT=3000 DUNODEX_ORIGIN=https://dunodex.de
+EnvironmentFile=/etc/dunodex/google.env
+EnvironmentFile=/etc/dunodex/drive.env
+ExecStart=/usr/bin/node server/main.ts
+Restart=always
+RestartSec=2
+StateDirectory=dunodex
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

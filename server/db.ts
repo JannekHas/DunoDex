@@ -1,0 +1,86 @@
+import { DatabaseSync } from "node:sqlite";
+
+export function openDatabase(file: string): DatabaseSync {
+  const db = new DatabaseSync(file);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      commons_in_row INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS entries (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      variety_id TEXT,
+      custom_name TEXT,
+      ml INTEGER NOT NULL,
+      mg INTEGER NOT NULL,
+      drunk INTEGER NOT NULL,
+      at INTEGER NOT NULL,
+      day TEXT NOT NULL,
+      got_pack INTEGER NOT NULL,
+      deleted INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS entries_user ON entries(user_id);
+    CREATE TABLE IF NOT EXISTS packs (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      variety_id TEXT NOT NULL,
+      day TEXT NOT NULL,
+      scanned_at INTEGER NOT NULL,
+      opened INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS packs_user_day ON packs(user_id, day);
+    CREATE TABLE IF NOT EXISTS cards (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      variety_id TEXT NOT NULL,
+      rarity TEXT NOT NULL,
+      number INTEGER,
+      date INTEGER NOT NULL,
+      consumed INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (variety_id, rarity, number)
+    );
+    CREATE INDEX IF NOT EXISTS cards_user ON cards(user_id);
+    -- Von Nutzern gelernte Barcodes: eine Stimme je Nutzer und Barcode.
+    CREATE TABLE IF NOT EXISTS barcode_votes (
+      barcode TEXT NOT NULL,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      variety_id TEXT NOT NULL,
+      ml INTEGER NOT NULL,
+      scan_id TEXT NOT NULL,
+      at INTEGER NOT NULL,
+      PRIMARY KEY (barcode, user_id)
+    );
+    -- Barcodes von Dosen, deren Sorte in der Liste ganz fehlt.
+    CREATE TABLE IF NOT EXISTS unknown_barcodes (
+      barcode TEXT NOT NULL,
+      chosen TEXT NOT NULL,
+      ml INTEGER NOT NULL,
+      count INTEGER NOT NULL DEFAULT 1,
+      PRIMARY KEY (barcode, chosen, ml)
+    );
+  `);
+  addProfiles(db);
+  return db;
+}
+
+/** Ältere Datenbanken kennen noch keine Google-Konten und Profile. */
+function addProfiles(db: DatabaseSync): void {
+  const known = (db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((column) => column.name);
+  for (const column of ["google_id", "name_key", "avatar", "drive_token"]) {
+    if (!known.includes(column)) db.exec(`ALTER TABLE users ADD COLUMN ${column} TEXT`);
+  }
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google_id);
+    -- name_key ist der Name in Kleinbuchstaben, damit "Toni" und "toni" nicht beide gehen.
+    CREATE UNIQUE INDEX IF NOT EXISTS users_name ON users(name_key);
+    CREATE TABLE IF NOT EXISTS sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      used_at INTEGER NOT NULL
+    );
+  `);
+}

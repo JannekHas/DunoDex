@@ -1,0 +1,71 @@
+import type { AvatarId } from "./profile.ts";
+import type { Rarity } from "./rules.ts";
+
+export interface Variety {
+  id: string;
+  name: string;
+  color: string;
+  /** Koffein in mg pro 100 ml. */
+  mg100: number;
+  /** Nicht mehr im deutschen Sortiment. Erscheint im Album erst, wenn man sie entdeckt hat. */
+  old?: true;
+  barcodes: { code: string; ml: number }[];
+}
+export interface Entry {
+  id: string;
+  varietyId: string | null;
+  customName: string | null;
+  ml: number;
+  mg: number;
+  drunk: boolean;
+  at: number;
+  day: string;
+}
+export interface Pack {
+  id: string;
+  varietyId: string;
+  scannedAt: number;
+}
+export interface Card {
+  id: string;
+  varietyId: string;
+  rarity: Rarity;
+  /** Trade-Up-Karten haben keine Nummer. */
+  number: number | null;
+  date: number;
+}
+export interface State {
+  userId: string;
+  /** Leer, solange nach der ersten Anmeldung noch kein Profil angelegt ist. */
+  userName: string;
+  avatar: AvatarId | null;
+  /** Fotos dürfen in Google Drive abgelegt werden. */
+  drive: boolean;
+  varieties: Variety[];
+  entries: Entry[];
+  /** Noch nicht geöffnete Packs. */
+  packs: Pack[];
+  /** Heute schon vergebene Packs, offen oder nicht. */
+  packsToday: number;
+  today: string;
+  cards: Card[];
+  /** Je Sorte alle jemals entdeckten Raritäten, auch wenn die Karten verschmolzen wurden. */
+  discovered: Record<string, Rarity[]>;
+  firstOwners: { varietyId: string; rarity: Rarity; name: string }[];
+}
+export interface ScanInput {
+  id: string;
+  barcode: string | null;
+  varietyId: string | null;
+  /** Nur wenn die Sorte in der Liste fehlt. */
+  custom: { name: string; mg: number } | null;
+  ml: number;
+  drunk: boolean;
+  scannedAt: number;
+  /** Nachtrag für einen früheren Tag: nur Koffein, kein Pack. */
+  backfill: boolean;
+}
+export interface FuseInput {
+  id: string;
+  cardIds: string[];
+}

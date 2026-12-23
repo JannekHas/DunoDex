@@ -1,0 +1,27 @@
+{
+  "name": "dunodex",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "handy": "vite --host --mode handy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "deploy": "bash server/deploy/deploy.sh"
+  },
+  "dependencies": {
+    "zxing-wasm": "^3.1.9"
+  },
+  "devDependencies": {
+    "@fontsource/dela-gothic-one": "^5.3.1",
+    "@fontsource/m-plus-rounded-1c": "^5.3.1",
+    "@fontsource/tilt-neon": "^5.3.1",
+    "@types/node": "^22.20.8",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

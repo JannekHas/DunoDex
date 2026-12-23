@@ -1,0 +1,28 @@
+www.dunodex.de {
+	redir https://dunodex.de{uri} permanent
+}
+
+dunodex.de {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data: https://www.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+	handle {
+		root * /opt/dunodex/dist
+		@fest path /assets/*
+		header @fest Cache-Control "public, max-age=31536000, immutable"
+		@frisch not path /assets/*
+		header @frisch Cache-Control no-cache
+		header /manifest.webmanifest Content-Type application/manifest+json
+		file_server
+	}
+}
