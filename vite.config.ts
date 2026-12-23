@@ -36,7 +36,7 @@ function offlineWorker(): Plugin {
     apply: "build",
     closeBundle() {
       const files = readdirSync("dist", { recursive: true, withFileTypes: true })
-        .filter((file) => file.isFile() && !/\.woff$|^icon-|^worker\.js$/.test(file.name))
+        .filter((file) => file.isFile() && !/\.woff$|^icon-|^vorschau|^worker\.js$/.test(file.name))
         .map((file) => resolve(file.parentPath, file.name).slice(resolve("dist").length + 1).replaceAll("\\", "/"))
         .sort();
       if (!files.includes("index.html")) throw new Error("dist/index.html fehlt.");
